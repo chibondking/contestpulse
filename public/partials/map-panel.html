@@ -123,6 +123,7 @@
              sectionMapSvg() in map-panel.js. -->
         <g x-html="sectionMapSvg()"></g>
         <g x-html="sectionDotsSvg()"></g>
+        <g x-html="sectionPulseSvg()"></g>
         <g x-html="sectionHomeSvg()"></g>
       </svg>
     </div>
@@ -186,6 +187,9 @@
            the first item ever bound). See mapDotsSvg()'s own comment
            in map-panel.js. -->
       <g x-html="mapDotsSvg()"></g>
+      <!-- The newest QSO's dot pulses for 5 s when it arrives
+           (mapPulseSvg(), pulseNewQso()). -->
+      <g x-html="mapPulseSvg()"></g>
       <!-- Home: N1MM's reported transmitter grid (score.grid6), not a
            fixed location -- see homePoint()'s own comment. A single
            marker, so (like the land/night paths) this binds directly,

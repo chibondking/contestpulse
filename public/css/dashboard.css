@@ -806,6 +806,33 @@ body {
 
 .worldmap-dot--mult:hover { r: 6; }
 
+/* The newest QSO's dot, for 5 s after it arrives (mapPulseSvg()): two
+   rings grow out of it and fade, 4 x 1.25 s, the second half a beat behind.
+   Scaled with a transform (not by animating r, which older Safari can't),
+   with a stroke that stays the same width as it grows. */
+.worldmap-pulse { pointer-events: none; }
+.worldmap-pulse circle {
+  fill: none;
+  stroke: var(--map-dot);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: worldmap-pulse 1.25s ease-out 4 both;
+}
+.worldmap-pulse circle + circle { animation-delay: 0.6s; animation-iteration-count: 3; }
+.worldmap-pulse--mult circle { stroke: var(--map-mult); }
+@keyframes worldmap-pulse {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(7); opacity: 0; }
+}
+/* No motion: one still ring around the dot for the same 5 s. */
+@media (prefers-reduced-motion: reduce) {
+  .worldmap-pulse circle { animation: none; opacity: 1; transform: scale(2.5); }
+  .worldmap-pulse circle + circle { display: none; }
+}
+
 /* Grayline: a tint over land and ocean alike (so the map keeps reading as
    the same map at night), with the city-lights image drawn on top of it --
    both shaped by the soft-edged night mask. pointer-events: none -- it
