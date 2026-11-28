@@ -2,6 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   enrichGeo, resolveCall, gridToLatLon, usCallAreaLatLon, resolveLatLon, resolveLatLonEnriched,
+  lookupLatLon,
   _setResolver,
 } = require('../../src/analyze/geo');
 
@@ -256,5 +257,33 @@ describe('resolveLatLonEnriched (world map, HamQTH/lookup-enriched)', () => {
     assert.equal(resolveLatLonEnriched({ call: '12345' }, null), null);
     assert.equal(resolveLatLonEnriched({ call: '' }, { found: true, grid: 'EM69' }), null);
     assert.equal(resolveLatLonEnriched(null, null), null);
+  });
+});
+
+describe('lookupLatLon (a callbook grid must belong to the call)', () => {
+  const rec = (grid, dxcc = '') => ({ found: true, grid, dxcc, source: 'hamqth' });
+
+  it("drops an operator's home grid far from the call's entity (FY5KE, CQ WW CW 2026)", () => {
+    assert.equal(lookupLatLon('FY5KE', rec('JN35', '63')), null); // France, ~7,400 km away
+    assert.deepEqual(resolveLatLonEnriched({ call: 'FY5KE' }, rec('JN35', '63')), { ...resolveLatLon({ call: 'FY5KE' }), locSource: 'estimate' });
+    assert.deepEqual(lookupLatLon('FY5KE', rec('GJ34')), gridToLatLon('GJ34'));
+  });
+
+  it('keeps far-but-real spots in the big entities', () => {
+    assert.deepEqual(lookupLatLon('UA0K', rec('RP64', '15')), gridToLatLon('RP64')); // Chukotka
+    assert.deepEqual(lookupLatLon('K7RL', rec('CN87', '291')), gridToLatLon('CN87'));
+    assert.deepEqual(lookupLatLon('VK6XX', rec('OF78')), gridToLatLon('OF78'));
+  });
+
+  it('drops a mainland grid on an island entity, and a record naming another entity', () => {
+    assert.equal(lookupLatLon('KH6XX', rec('CN87')), null);
+    assert.equal(lookupLatLon('EA8XX', rec('IL18', '281')), null); // record says Spain
+    assert.deepEqual(lookupLatLon('EA8XX', rec('IL18', '29')), gridToLatLon('IL18'));
+  });
+
+  it('not found, no grid, or a call cty.csv cannot place', () => {
+    assert.equal(lookupLatLon('DL1XYZ', { found: false, grid: 'JO62' }), null);
+    assert.equal(lookupLatLon('DL1XYZ', { found: true }), null);
+    assert.deepEqual(lookupLatLon('12345', rec('JO62')), gridToLatLon('JO62'));
   });
 });
