@@ -214,6 +214,36 @@ describe('world map: band filter', () => {
   });
 });
 
+describe('map pulse on the newest QSO', () => {
+  const located = (o) => qso({ lat: 50, lon: 10, ext_id: 'a', ...o });
+
+  it('pulses a new QSO at its dot, green ring for a mult', () => {
+    const d = dashboard();
+    d.qsos = [located({ ext_id: 'n1', is_mult1: 1 })];
+    assert.equal(d.mapPulseSvg(), '');
+    d.pulseNewQso(d.qsos[0]);
+    assert.equal(d.mapPulseKey, 'n1');
+    const svg = d.mapPulseSvg();
+    assert.match(svg, /worldmap-pulse--mult/);
+    assert.match(svg, /cx="527\.8" cy="111\.1"/); // the dot's own spot
+  });
+
+  it('not for a QTC or an X-QSO; hidden by the band filter; follows a lookup', () => {
+    const d = dashboard();
+    d.qsos = [located({ ext_id: 'e1' })];
+    d.pulseNewQso(located({ ext_id: 'q1', exchange1: 'QTC 1/10' }));
+    d.pulseNewQso(located({ ext_id: 'x1', is_claimed_qso: 0 }));
+    assert.equal(d.mapPulseKey, null);
+    d.pulseNewQso(located({ ext_id: 'e1', band: '14' }));
+    assert.equal(d.mapPulseKey, 'e1');
+    d.mapBand = '7';
+    assert.equal(d.mapPulse(), null);
+    d.mapBand = 'all';
+    d.qsos[0].lon = 20;
+    assert.equal(d.mapPulse().x.toFixed(1), '555.6');
+  });
+});
+
 describe('world map: overlapping dots', () => {
   const located = (o) => qso({ lat: 40.5, lon: -75, ...o });
 

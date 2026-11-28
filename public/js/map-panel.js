@@ -465,10 +465,32 @@ function gridToLatLon(grid) {
   return { lat: lat + latSpan / 2, lon: lon + lonSpan / 2 };
 }
 
+// How long the newest QSO's dot pulses (pulseNewQso()). The CSS animation
+// (.worldmap-pulse in dashboard.css) runs for the same 5 s.
+const MAP_PULSE_MS = 5000;
+
+// One QSO's identity across updates: N1MM's id, else ours, else its fields.
+function qsoKey(q) {
+  return q.ext_id ?? q.id ?? (q.call + q.band + q.mode + q.logged_at);
+}
+
+// Two rings expanding out of a dot, staggered (the CSS runs them). Green for
+// a mult, like the dot itself.
+function pulseSvg(x, y, mult) {
+  const cls = mult ? 'worldmap-pulse worldmap-pulse--mult' : 'worldmap-pulse';
+  return `<g class="${cls}"><circle cx="${x}" cy="${y}" r="4"></circle><circle cx="${x}" cy="${y}" r="4"></circle></g>`;
+}
+
 function mapPanel() {
+  let pulseTimer = null; // clears mapPulseKey once the pulse has run
   return {
     // Map TV page (map-tv.js sets it): view only, HUD always on.
     tvMode: false,
+
+    // The QSO whose dot is pulsing (qsoKey()), or null. Set when a new QSO
+    // arrives and cleared MAP_PULSE_MS later, so the eye can find the
+    // newest dot among the rest.
+    mapPulseKey: null,
 
     // World map card: shown/hidden per viewer (toggleWorldMap(), persisted
     // under WORLDMAP_KEY), and which theme's ocean image it draws. Both are
@@ -522,7 +544,45 @@ function mapPanel() {
       if (document.documentElement.getAttribute('data-theme') === 'light') {
         this.mapOceanHref = '/img/map/ocean-light.webp';
       }
-      this.onLive('cleared', () => { this.mapBand = 'all'; }); // that band's QSOs are gone too
+      this.onLive('cleared', () => { this.mapBand = 'all'; this.mapPulseKey = null; }); // that band's QSOs are gone too
+      this.onLive('contact', (q, isNew) => { if (isNew) this.pulseNewQso(q); });
+    },
+
+    // Start the pulse on a just-logged QSO's dot. Only a brand-new QSO (not
+    // an edit of one already on the map), and only one that is drawn as a
+    // dot at all: counted, not a QTC.
+    pulseNewQso(q) {
+      if (!q || !isCountedQso(q) || this.isQtc(q)) return;
+      this.mapPulseKey = qsoKey(q);
+      if (typeof setTimeout !== 'function') return; // the tests' sandbox
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => { this.mapPulseKey = null; }, MAP_PULSE_MS);
+    },
+
+    // The pulsing QSO as { qso, x, y } on the world map's canvas, or null:
+    // nothing pulsing, not located yet, or on a band the filter hides. Looked
+    // up in qsos each time, so a lookup that moves its lat/lon moves the
+    // pulse with it.
+    mapPulse() {
+      if (this.mapPulseKey == null) return null;
+      const q = this.qsos.find((x) => qsoKey(x) === this.mapPulseKey);
+      if (!q || q.lat == null || q.lon == null) return null;
+      if (this.mapBand !== 'all' && q.band !== this.mapBand) return null;
+      return { qso: q, ...this.projectLatLon(q.lat, q.lon) };
+    },
+
+    mapPulseSvg() {
+      const p = this.mapPulse();
+      return p ? pulseSvg(p.x.toFixed(1), p.y.toFixed(1), this.isMult(p.qso)) : '';
+    },
+
+    // The same pulse on the US/VE map (DX off that map: none).
+    sectionPulseSvg() {
+      const m = this.sectionMapData;
+      const p = this.mapPulse();
+      if (!m || !p || this.atlasMode() === 'sections') return '';
+      return sectionDotPositions(m.frames, m.width, m.height, p.qso.lon, p.qso.lat)
+        .map((s) => pulseSvg(s.x.toFixed(1), s.y.toFixed(1), this.isMult(p.qso))).join('');
     },
 
     // The newest QSO that counts (X-QSOs skipped; a QTC is shown, chipped).
@@ -704,7 +764,7 @@ function mapPanel() {
         let g = groups.get(id);
         if (!g) {
           g = {
-            key: q.ext_id ?? q.id ?? (q.call + q.band + q.mode + q.logged_at),
+            key: qsoKey(q),
             call: q.call, band: q.band, mode: q.mode, mult: false, qsos: [], lat: q.lat, lon: q.lon, ...pt,
           };
           groups.set(id, g);
