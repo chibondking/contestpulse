@@ -229,14 +229,53 @@ function resolveLatLon(qso) {
 // e.g. 'hamqth' | 'estimate') alongside lat/lon so a future UI could
 // distinguish a real report from a guess; resolveLatLon() itself carries no
 // such field and every existing caller/test of it is unaffected.
+// A lookup grid is the callbook's address for the OPERATOR, which isn't
+// always where the CALL is: FY5KE's HamQTH record (CQ WW CW 2026) carries
+// the op's home grid in France, so the dot jumped from French Guiana to
+// Europe. Trust a lookup grid only when it lands plausibly inside the
+// call's own DXCC entity (cty.csv): within LOOKUP_MAX_KM of the entity's
+// centre point, or LOOKUP_MAX_KM_LARGE for the entities that really are
+// that big (the farthest real spot measured is Chukotka, ~4,600 km from
+// Asiatic Russia's centre). A lookup that names a different DXCC entity
+// is out too. Rejected -> the country file's estimate, still the right
+// entity. An unknown call (no cty match) keeps the lookup grid.
+const LOOKUP_MAX_KM = 2000;
+const LOOKUP_MAX_KM_LARGE = 5000;
+// ADIF entity numbers: Canada, Alaska, Antarctica, Asiatic Russia, Mexico,
+// European Russia, Argentina, Brazil, Chile, Kazakhstan, Australia,
+// Greenland, United States, China, India, Indonesia, Japan, Philippines.
+const LARGE_ENTITIES = new Set([1, 6, 13, 15, 50, 54, 100, 108, 112, 130, 150, 237, 291, 318, 324, 327, 339, 375]);
+
+function distanceKm(a, b) {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2
+    + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// A found lookup record's grid as { lat, lon }, or null when there is none
+// or it doesn't belong to `call`'s entity (above).
+function lookupLatLon(call, rec) {
+  if (!rec || !rec.found) return null;
+  const loc = gridToLatLon(rec.grid);
+  if (!loc) return null;
+  const hit = call ? resolveCall(call) : null;
+  if (!hit) return loc;
+  const dxcc = Number(rec.dxcc);
+  if (dxcc && hit.entity && dxcc !== hit.entity) return null;
+  if (hit.lat == null || hit.lon == null) return loc;
+  const max = LARGE_ENTITIES.has(hit.entity) ? LOOKUP_MAX_KM_LARGE : LOOKUP_MAX_KM;
+  return distanceKm(hit, loc) <= max ? loc : null;
+}
+
 function resolveLatLonEnriched(qso, cached) {
   if (!qso) return null;
 
   const fromGrid = gridToLatLon(qso.gridsquare);
   if (fromGrid) return { ...fromGrid, locSource: 'exchange' };
 
-  if (qso.call && cached && cached.found) {
-    const fromCache = gridToLatLon(cached.grid);
+  if (qso.call && cached) {
+    const fromCache = lookupLatLon(qso.call, cached);
     if (fromCache) return { ...fromCache, locSource: cached.source || 'lookup' };
   }
 
@@ -245,5 +284,5 @@ function resolveLatLonEnriched(qso, cached) {
 }
 
 module.exports = {
-  enrichGeo, resolveCall, gridToLatLon, usCallAreaLatLon, resolveLatLon, resolveLatLonEnriched, ctyInfo, _setResolver,
+  enrichGeo, resolveCall, gridToLatLon, lookupLatLon, distanceKm, usCallAreaLatLon, resolveLatLon, resolveLatLonEnriched, ctyInfo, _setResolver,
 };

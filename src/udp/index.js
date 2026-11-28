@@ -7,7 +7,7 @@ const {
   getCachedLocation,
 } = require('../db/queries');
 const { freqToBand, publicQso } = require('../parsers/util');
-const { enrichGeo, gridToLatLon, resolveLatLonEnriched } = require('../analyze/geo');
+const { enrichGeo, lookupLatLon, resolveLatLonEnriched } = require('../analyze/geo');
 const { createLookupService, stripSuffix } = require('../lookup');
 const { getTenant } = require('../tenant');
 const { createCosbService } = require('../cosb');
@@ -136,8 +136,9 @@ function startListeners(io) {
     // out on the country-file estimate; without this the better grid only
     // reached the map on a page reload (GET /api/qsos reads the cache).
     // Same rule as resolveLatLonEnriched: only a found result's grid
-    // counts, and the client still lets a QSO's own exchange grid win.
-    const loc = data.found ? gridToLatLon(data.grid) : null;
+    // that belongs to the call's own DXCC entity (geo.lookupLatLon), and
+    // the client still lets a QSO's own exchange grid win.
+    const loc = lookupLatLon(data.call, data);
     io.emit('lookup:result', loc
       ? { ...data, base: stripSuffix(data.call), lat: loc.lat, lon: loc.lon, locSource: data.source || 'lookup' }
       : data);
