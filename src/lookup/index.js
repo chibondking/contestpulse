@@ -77,6 +77,9 @@ function createLookupService({ emitter, env, config, deps = {} } = {}) {
   const listQsos = deps.getQsos || getQsos;
   const sleep = deps.sleep || ((ms) => new Promise((r) => { setTimeout(r, ms); }));
   const betweenMs = deps.betweenMs != null ? deps.betweenMs : BETWEEN_MS;
+  // Counts this board's lookups (src/lookup/stats.js); none under test.
+  const stats = deps.stats || null;
+  const count = (kind) => { if (stats) stats.record(cfg.provider, kind); };
 
   let client = null;
   if (cfg.provider === 'hamdata') {
@@ -116,7 +119,8 @@ function createLookupService({ emitter, env, config, deps = {} } = {}) {
   function enqueue(rawCall) {
     if (!enabled || paused) return;
     const call = stripSuffix(rawCall);
-    if (call.length < 3 || pending.has(call) || isCached(call)) return;
+    if (call.length < 3 || pending.has(call)) return;
+    if (isCached(call)) { count('cache_hit'); return; }
     pending.add(call);
     queue.push(call);
     if (!runPromise) runPromise = run().finally(() => { runPromise = null; });
@@ -130,6 +134,7 @@ function createLookupService({ emitter, env, config, deps = {} } = {}) {
       const call = queue.shift();
       try {
         const rec = await client.lookup(call);
+        count(rec && rec.found ? 'found' : 'not_found');
         // A hamdata result says where it really came from ('hamqth'); keep
         // that so cache rows and the busts panel match a direct lookup.
         if (emitter) emitter.emit('lookup:result', { ...rec, call, source: rec.source || cfg.provider, found: rec.found });
@@ -140,6 +145,9 @@ function createLookupService({ emitter, env, config, deps = {} } = {}) {
         // The box operator stopping lookups for everyone, or hamdata having
         // no HamQTH account at all, isn't a fault -- say so once, not once
         // per call.
+        // Paused / no account upstream: nothing was looked up, so not
+        // counted as an error either.
+        if (err.code !== 'HAMDATA_PAUSED' && err.code !== 'HAMDATA_DISABLED') count('error');
         if (err.code === 'HAMDATA_PAUSED' || err.code === 'HAMDATA_DISABLED') {
           if (!saidUpstreamPaused) {
             console.warn(err.code === 'HAMDATA_PAUSED'
@@ -203,6 +211,8 @@ function createLookupService({ emitter, env, config, deps = {} } = {}) {
     pause,
     resume,
     getStatus: () => ({ provider: enabled ? cfg.provider : 'none', enabled, paused: enabled && paused }),
+    // This board's lookup counts (src/lookup/stats.js), or null.
+    getStats: () => (stats ? stats.summary() : null),
     idle: () => runPromise || Promise.resolve(),
   };
 }

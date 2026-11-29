@@ -149,6 +149,23 @@ router.get('/lookup/status', async (req, res) => {
   res.json(status);
 });
 
+// GET /api/lookup/stats -- how many callsign lookups went out
+// (src/lookup/stats.js summaries: requests found / not found / errors and
+// cache hits, this hour, 24 h, 7 d, 90 d, plus 48 hourly buckets).
+// `board`: this scoreboard's own lookups, by provider ('hamqth' direct, or
+// 'hamdata' on a tenant box). `box`: on a tenant box, hamdata's real
+// requests to the provider for every scoreboard on it (null when
+// unreachable or an older hamdata). Public, like /api/lookup/status.
+router.get('/lookup/stats', async (req, res) => {
+  const svc = getLookupService();
+  const out = { board: (svc && svc.getStats && svc.getStats()) || { providers: [] }, box: null };
+  const lk = resolveLookupConfig();
+  if (lk.provider === 'hamdata') {
+    try { out.box = await createHamdataClient({ url: lk.url, timeoutMs: 2000 }).lookupStats(); } catch { out.box = null; }
+  }
+  res.json(out);
+});
+
 // GET /api/cty -- which country file (cty.csv, country-files.com) this
 // server resolves continent / DXCC / zone with: its release version, as
 // stamped in the file, and how many entities it has. Public, like

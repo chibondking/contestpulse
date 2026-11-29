@@ -130,6 +130,36 @@
       </template>
 
       <p x-show="!token && lookupStatus.enabled" class="empty" style="margin-top:0.5rem">Paste the admin token above to enable this.</p>
+
+      <!-- Lookup traffic (GET /api/lookup/stats, src/lookup/stats.js):
+           requests sent to each lookup provider, per window. Cache hits
+           are lookups answered without asking. -->
+      <h3 style="margin-top:1.25rem">Lookup traffic</h3>
+      <p class="empty" x-show="lookupTrafficRows().length === 0">No lookups counted yet.</p>
+      <template x-if="lookupTrafficRows().length > 0">
+        <table class="qso-table stats-table">
+          <thead>
+            <tr><th>Provider</th><th>Asked by</th><th>This hour</th><th>24 h</th><th>7 days</th><th>90 days</th><th>Cache hits (24 h)</th></tr>
+          </thead>
+          <tbody>
+            <template x-for="r in lookupTrafficRows()" :key="r.key">
+              <tr>
+                <td x-text="r.label"></td>
+                <td x-text="r.who"></td>
+                <td :title="lookupCellTitle(r.this_hour)" x-text="r.this_hour.requests"></td>
+                <td :title="lookupCellTitle(r.last_24h)" x-text="r.last_24h.requests + (r.last_24h.errors ? ' (' + r.last_24h.errors + ' err)' : '')"></td>
+                <td :title="lookupCellTitle(r.last_7d)" x-text="r.last_7d.requests"></td>
+                <td :title="lookupCellTitle(r.last_90d)" x-text="r.last_90d.requests"></td>
+                <td x-text="r.last_24h.cache_hits"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </template>
+      <p class="empty" style="margin-top:0.5rem" x-show="lookupTrafficRows().length > 0">
+        Requests sent to each provider; hover a number for found / not found / errors.
+        Counted since this feature shipped (2026-11-28).
+      </p>
       <p x-show="lookupMessage" :style="'margin-top:1rem; color:' + (lookupMessageIsError ? 'var(--red)' : 'var(--green)')" x-text="lookupMessage"></p>
     </section>
 

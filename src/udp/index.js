@@ -8,6 +8,7 @@ const {
 } = require('../db/queries');
 const { freqToBand, publicQso } = require('../parsers/util');
 const { enrichGeo, lookupLatLon, resolveLatLonEnriched } = require('../analyze/geo');
+const { createLookupStats, dbStatsStore } = require('../lookup/stats');
 const { createLookupService, stripSuffix } = require('../lookup');
 const { getTenant } = require('../tenant');
 const { createCosbService } = require('../cosb');
@@ -47,7 +48,7 @@ function safely(label, fn) {
 function startListeners(io) {
   // Live callsign lookup (HamQTH). No-op unless LOOKUP_PROVIDER + creds are
   // set. Never used by the offline analyzer.
-  const lookup = createLookupService({ emitter });
+  const lookup = createLookupService({ emitter, deps: { stats: createLookupStats({ store: dbStatsStore() }) } });
   lookupService = lookup;
 
   emitter.on('radio:update', (data) => {
