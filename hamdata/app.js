@@ -6,6 +6,7 @@
 //   GET  /solar                  latest reading (same shape as contestscore's /api/solar)
 //   GET  /solar/since?after=     solar_snapshots rows newer than `after`, oldest first
 //   GET  /lookup/status         broker state + `cache` counts of the shared cache
+//   GET  /lookup/stats           HamQTH requests + cache hits per hour/day/week (src/lookup/stats.js)
 //   GET  /lookup/:call           cached-or-fetched record, see broker.js
 //   POST /lookup/pause|resume    bearer HAMDATA_TOKEN (503 if unset -- fail closed):
 //                                stop/start ALL outgoing HamQTH lookups (persisted)
@@ -99,6 +100,11 @@ function createApp({ broker, solar, cosb = null, env = process.env, now = Date.n
   app.delete('/lookup/cache', requireToken, (req, res) => {
     if (req.headers['x-confirm'] !== 'yes') return res.status(400).json({ error: 'Missing X-Confirm: yes header' });
     return res.json({ cleared: clearCallsignCache() });
+  });
+
+  // Before /lookup/:call (STATS, like EXPORT, looks like a callsign).
+  app.get('/lookup/stats', (req, res) => {
+    res.json(broker.getStats ? (broker.getStats() || { providers: [] }) : { providers: [] });
   });
 
   // Before /lookup/:call -- EXPORT is a valid-looking callsign.

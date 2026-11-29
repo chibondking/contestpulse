@@ -18,6 +18,7 @@ const { createSolarService } = require('../src/solar');
 const { resolveLookupConfig } = require('../src/lookup');
 const { createHamqthClient } = require('../src/lookup/hamqth');
 const { createLookupBroker } = require('./broker');
+const { createLookupStats, dbStatsStore } = require('../src/lookup/stats');
 const { createApp } = require('./app');
 const { createCosbSource } = require('../src/cosb/source');
 
@@ -39,6 +40,7 @@ if (lk.enabled && lk.provider === 'hamqth') {
 }
 const broker = createLookupBroker({
   client, getCached: getCachedCallsign, cache: cacheCallsign, getSetting, setSetting,
+  lookupStats: createLookupStats({ store: dbStatsStore() }),
 });
 if (broker.getStatus().paused) console.warn('hamdata: outgoing lookups are STOPPED (hamdata-ctl start-lookups to resume)');
 

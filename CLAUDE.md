@@ -829,6 +829,17 @@ with hamdata. **`DELETE /api/db` does NOT clear the cache** (a pre-contest
 reset would otherwise re-look-up every call); `DELETE /api/lookup/cache`
 (token + `X-Confirm`, the Admin page's "Clear Callsign Cache") does.
 
+**Lookup traffic** (CJ, 2026-11-28: how many hits reach the provider):
+`src/lookup/stats.js` counts lookups per UTC hour and provider in
+`lookup_stats` (migration 007, 90-day retention, untouched by a log wipe):
+`found` / `not_found` / `error` are requests sent, `cache_hit` answered
+without one. hamdata's broker records the box's real HamQTH requests
+(`GET /lookup/stats`); a scoreboard's queue records its own asks under the
+provider it uses (`hamqth` direct, `hamdata` on a tenant box).
+`GET /api/lookup/stats` returns `{ board, box }` and the Admin page's
+Lookup traffic table shows both. Recording never throws. A new provider
+needs no change here -- it is counted under its own name.
+
 **Runtime pause/resume** (`public/admin.html` "Callsign Lookup" card):
 `svc.pause()`/`svc.resume()` on the service returned by `createLookupService`
 (exposed to routes via `getLookupService()` in `src/udp/index.js`) are a
@@ -974,7 +985,7 @@ can't drift:
   duplicate in-flight calls, spaces upstream requests 350 ms apart across
   *all* instances. 503 when paused/unconfigured, 502 on upstream failure.
 - `hamdata/app.js` -- `GET /health`, `/solar`, `/solar/since?after=`,
-  `/lookup/status`, `/lookup/:call`; `POST /lookup/pause|resume` need
+  `/lookup/status`, `/lookup/stats`, `/lookup/:call`; `POST /lookup/pause|resume` need
   `HAMDATA_TOKEN` (fail closed). Binds `127.0.0.1:3100` by default.
   `DELETE /lookup/cache` (token + `X-Confirm`) clears the shared cache.
 - **Cache sync between boxes** (CJ, 2026-11-27): `GET /lookup/export`

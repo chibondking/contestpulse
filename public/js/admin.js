@@ -11,6 +11,8 @@ function admin() {
     counts: {},
 
     lookupStatus: { provider: 'none', enabled: false, paused: false },
+    // GET /api/lookup/stats: { board, box } -- see lookupTrafficRows().
+    lookupStats: null,
     lookupBusy: false,
     lookupMessage: '',
     lookupMessageIsError: false,
@@ -58,6 +60,7 @@ function admin() {
       }
       this.fetchCounts();
       this.fetchLookupStatus();
+      this.fetchLookupStats();
       this.fetchCty();
       this.fetchBustsHidden();
       this.fetchCosb();
@@ -291,6 +294,36 @@ function admin() {
       } catch (err) {
         console.error('Failed to load lookup status:', err);
       }
+    },
+
+    async fetchLookupStats() {
+      try {
+        this.lookupStats = await fetch('/api/lookup/stats').then((r) => r.json());
+      } catch (err) {
+        console.error('Failed to load lookup stats:', err);
+      }
+    },
+
+    // One row per provider for the Lookup traffic table: the box's real
+    // requests to each provider (hamdata, every scoreboard on this server)
+    // first, then this scoreboard's own asks.
+    lookupTrafficRows() {
+      const s = this.lookupStats;
+      if (!s) return [];
+      const name = (p) => ({ hamqth: 'HamQTH', hamdata: 'hamdata' }[p] || p);
+      const rows = [];
+      for (const p of (s.box && s.box.providers) || []) {
+        rows.push({ key: 'box:' + p.provider, label: name(p.provider), who: 'all scoreboards on this server', ...p });
+      }
+      for (const p of (s.board && s.board.providers) || []) {
+        rows.push({ key: 'board:' + p.provider, label: name(p.provider), who: 'this scoreboard', ...p });
+      }
+      return rows;
+    },
+
+    // "123" plus the breakdown as a tooltip.
+    lookupCellTitle(c) {
+      return `${c.found} found · ${c.not_found} not found · ${c.errors} errors · ${c.cache_hits} answered from the cache`;
     },
 
     async setLookupPaused(paused) {

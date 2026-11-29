@@ -57,6 +57,12 @@ function createHamdataClient({ url, fetchImpl, timeoutMs = TIMEOUT_MS } = {}) {
     return getJson('/lookup/status');
   }
 
+  // -> hamdata's lookup counts for the whole box (src/lookup/stats.js
+  // summary(): HamQTH requests and cache hits per hour/day/week).
+  async function lookupStats() {
+    return getJson('/lookup/stats');
+  }
+
   // -> COSB standings for a logger contest name (src/cosb/source.js's
   // standings()), fetched and cached once for the whole box by hamdata.
   async function cosbStandings({ contest, contestId } = {}) {
@@ -72,7 +78,7 @@ function createHamdataClient({ url, fetchImpl, timeoutMs = TIMEOUT_MS } = {}) {
     return getJson(`/cosb/contest-status?${q}`);
   }
 
-  return { lookup, solarSince, lookupStatus, cosbStandings, cosbContestStatus };
+  return { lookup, solarSince, lookupStatus, lookupStats, cosbStandings, cosbContestStatus };
 }
 
 module.exports = { createHamdataClient, resolveHamdataUrl };

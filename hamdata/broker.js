@@ -21,7 +21,11 @@ const PAUSED_KEY = 'lookup_paused';
 // restart or deploy never silently turns lookups back on.
 function createLookupBroker({
   client, getCached, cache, getSetting, setSetting, now = Date.now, sleep, betweenMs = BETWEEN_MS,
+  lookupStats = null,
 } = {}) {
+  // Per-hour counts kept in hamdata's db (src/lookup/stats.js), for
+  // GET /lookup/stats: how hard this box leans on HamQTH.
+  const count = (kind) => { if (lookupStats) lookupStats.record(SOURCE, kind); };
   const wait = sleep || ((ms) => new Promise((r) => { setTimeout(r, ms); }));
   const inFlight = new Map();
   let chain = Promise.resolve();
@@ -61,7 +65,7 @@ function createLookupBroker({
   // disabled or paused (the caller's queue backs off and retries later).
   async function get(call) {
     const hit = fresh(call);
-    if (hit) { stats.hits += 1; return { ...hit, call, source: SOURCE }; }
+    if (hit) { stats.hits += 1; count('cache_hit'); return { ...hit, call, source: SOURCE }; }
 
     if (!client) throw Object.assign(new Error('lookup not configured (no HamQTH account on this server)'), { status: 503, code: 'disabled' });
     if (paused) throw Object.assign(new Error('lookups stopped by the server operator (cached calls only)'), { status: 503, code: 'paused' });
@@ -71,11 +75,13 @@ function createLookupBroker({
       try {
         const rec = await upstream(call);
         stats.upstream += 1;
+        count(rec && rec.found ? 'found' : 'not_found');
         const out = { ...rec, call, found: Boolean(rec.found) };
         try { cache(call, out, SOURCE); } catch (e) { console.error(`hamdata cache ${call}: ${e.message}`); }
         return { ...out, source: SOURCE };
       } catch (err) {
         stats.errors += 1;
+        count('error');
         throw Object.assign(err, { status: err.status || 502 });
       } finally {
         inFlight.delete(call);
@@ -87,6 +93,8 @@ function createLookupBroker({
 
   return {
     get,
+    // -> src/lookup/stats.js summary(), or null without a stats store.
+    getStats: () => (lookupStats ? lookupStats.summary() : null),
     pause: () => { paused = true; persist(true); },
     resume: () => { paused = false; persist(false); },
     getStatus: () => ({
