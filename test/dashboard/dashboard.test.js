@@ -254,6 +254,19 @@ describe('map: All QSOs overlay', () => {
     assert.match(svg, /worldmap-dot--band" style="fill:#d95926"/);
     assert.doesNotMatch(svg, /worldmap-dot--mult/);
   });
+
+  it('Save PNG legend: the bands on the map, only in All QSOs', () => {
+    const d = dashboard();
+    d.qsos = [located({ call: 'A1A', band: '14' }), located({ call: 'B1B', band: '7' }), qso({ call: 'NOLOC', band: '21' })];
+    assert.equal(d.mapExportLegend().length, 0); // last 30: not colour-coded
+    d.mapAllQsos = true;
+    assert.deepEqual(JSON.parse(JSON.stringify(d.mapExportLegend())), [
+      { label: '40m', color: '#3987e5' },
+      { label: '20m', color: '#d95926' }, // 15m has no located QSO: no entry
+    ]);
+    d.mapBand = '14';
+    assert.deepEqual(JSON.parse(JSON.stringify(d.mapExportLegend())), [{ label: '20m', color: '#d95926' }]);
+  });
 });
 
 describe('map pulse on the newest QSO', () => {
