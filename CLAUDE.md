@@ -79,7 +79,8 @@ passed that test so far:
   persisted) swaps the last 30 for every located QSO, one dot per station
   per band, coloured by band with the Charts page's palette and order
   (`MAP_BAND_COLORS`; change one, change the other) -- the band buttons
-  carry the swatches, so they're the legend. For seeing where the log was
+  carry the swatches, so they're the legend (and Save PNG adds the same
+  legend as a second caption row, `mapExportLegend()`). For seeing where the log was
   concentrated once the contest is over; works on World and US/VE.
   Both maps have a **Save PNG** button in the card header (`exportMap()` /
   `renderMapPng()`): the SVG on screen with computed styles and images

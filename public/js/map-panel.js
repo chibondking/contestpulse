@@ -292,7 +292,10 @@ function blobToDataUrl(blob) {
   });
 }
 
-async function renderMapPng(svg, { caption, scale = 3 }) {
+// caption: { left, right } text for the strip under the map. legend: an
+// optional [{ label, color }] (the All QSOs overlay's bands), drawn as a
+// second, centred row of swatches in the same strip.
+async function renderMapPng(svg, { caption, legend = [], scale = 3 }) {
   const vb = svg.viewBox.baseVal;
   const W = Math.round(vb.width * scale);
   const H = Math.round(vb.height * scale);
@@ -351,7 +354,8 @@ async function renderMapPng(svg, { caption, scale = 3 }) {
 
     const root = getComputedStyle(document.documentElement);
     const tok = (n, d) => root.getPropertyValue(n).trim() || d;
-    const capH = Math.round(18 * scale);
+    const rowH = Math.round(18 * scale);
+    const capH = legend.length ? rowH * 2 : rowH;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H + capH;
@@ -361,7 +365,7 @@ async function renderMapPng(svg, { caption, scale = 3 }) {
     c.drawImage(img, 0, 0, W, H);
 
     const pad = Math.round(8 * scale);
-    const y = H + capH / 2;
+    const y = H + rowH / 2;
     c.textBaseline = 'middle';
     c.font = `700 ${Math.round(9 * scale)}px 'IBM Plex Mono', ui-monospace, monospace`;
     c.fillStyle = tok('--text', '#e6edf3');
@@ -371,6 +375,26 @@ async function renderMapPng(svg, { caption, scale = 3 }) {
     c.fillStyle = tok('--muted', '#8b949e');
     c.textAlign = 'right';
     c.fillText(caption.right, W - pad, y);
+
+    if (legend.length) {
+      const ly = H + rowH * 1.5;
+      const dot = Math.round(3.5 * scale);
+      const gap = Math.round(4 * scale); // swatch to its label
+      const space = Math.round(14 * scale); // one entry to the next
+      c.font = `700 ${Math.round(8 * scale)}px 'IBM Plex Mono', ui-monospace, monospace`;
+      c.textAlign = 'left';
+      const widths = legend.map((e) => dot * 2 + gap + c.measureText(e.label).width);
+      let x = (W - (widths.reduce((a, b) => a + b, 0) + space * (legend.length - 1))) / 2;
+      legend.forEach((e, i) => {
+        c.beginPath();
+        c.arc(x + dot, ly, dot, 0, Math.PI * 2);
+        c.fillStyle = e.color;
+        c.fill();
+        c.fillStyle = tok('--text', '#e6edf3');
+        c.fillText(e.label, x + dot * 2 + gap, ly);
+        x += widths[i] + space;
+      });
+    }
 
     return await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('toBlob failed'))), 'image/png'));
   } finally {
@@ -646,6 +670,7 @@ function mapPanel() {
             left: [call, contest].filter(Boolean).join('  ·  '),
             right: `${detail}  ·  ${mapExportStamp(date)}`,
           },
+          legend: this.mapExportLegend(),
         });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -711,6 +736,18 @@ function mapPanel() {
     mapDotsLabel() {
       const what = this.mapAllQsos ? 'all QSOs' : 'last 30 QSOs';
       return this.mapBand === 'all' ? what : `${what} on ${bandLabel(this.mapBand)}`;
+    },
+
+    // Save PNG's band legend: in the All QSOs overlay, each band with a dot
+    // on the map, lowest first, as [{ label, color }]; otherwise none (the
+    // last-30 dots aren't colour-coded). The ARRL section map has no dots.
+    // US/VE uses the same list, so a band whose QSOs are all DX off that
+    // map still gets an entry.
+    mapExportLegend() {
+      if (!this.mapAllQsos || this.atlasMode() === 'sections') return [];
+      const shown = new Set(this.mapPoints().map((p) => p.band));
+      return this.mapBands().filter((b) => shown.has(b))
+        .map((b) => ({ label: bandLabel(b), color: this.mapBandColor(b) }));
     },
 
     // The All QSOs overlay's colour for a band (MAP_BAND_COLORS).
