@@ -75,6 +75,12 @@ passed that test so far:
   `contestpulse_mapview`, `{contest, view}`) holds only for the contest it
   was made in. Dots are the world map's (last 30, band filter)
   reprojected (`sectionDotPositions()`); DX off North America isn't drawn.
+  A **Last 30 | All QSOs** switch (CJ, 2026-11-29; `mapAllQsos`, not
+  persisted) swaps the last 30 for every located QSO, one dot per station
+  per band, coloured by band with the Charts page's palette and order
+  (`MAP_BAND_COLORS`; change one, change the other) -- the band buttons
+  carry the swatches, so they're the legend. For seeing where the log was
+  concentrated once the contest is over; works on World and US/VE.
   Both maps have a **Save PNG** button in the card header (`exportMap()` /
   `renderMapPng()`): the SVG on screen with computed styles and images
   inlined, drawn at 3x (3000x1500) with a caption strip -- station,

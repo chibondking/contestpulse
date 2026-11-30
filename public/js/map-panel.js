@@ -469,6 +469,15 @@ function gridToLatLon(grid) {
 // (.worldmap-pulse in dashboard.css) runs for the same 5 s.
 const MAP_PULSE_MS = 5000;
 
+// Band colours for the map's All QSOs overlay: the Charts page's palette
+// and rule (charts.js CATEGORICAL_COLORS / bandColorFactory(): index by the
+// band's place in frequency order among the bands in the log), so a band
+// is the same colour on the map as on that log's charts. Change one,
+// change the other.
+const MAP_BAND_COLORS = [
+  '#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767',
+];
+
 // One QSO's identity across updates: N1MM's id, else ours, else its fields.
 function qsoKey(q) {
   return q.ext_id ?? q.id ?? (q.call + q.band + q.mode + q.logged_at);
@@ -516,6 +525,12 @@ function mapPanel() {
     // values. A view choice for right now, so it isn't persisted -- a
     // remembered 40m would silently empty the map in the next contest.
     mapBand: 'all',
+
+    // All QSOs overlay (CJ, 2026-11-29): every located QSO instead of the
+    // last 30, one dot per station per band, coloured by band -- where the
+    // log was concentrated, for a look back once the contest is over. Not
+    // persisted, same reason as mapBand.
+    mapAllQsos: false,
 
     mapOceanHref: '/img/map/ocean-dark.webp',
 
@@ -624,7 +639,7 @@ function mapPanel() {
           const t = this.sectionTally();
           detail = `${t.worked} / ${t.total} sections`;
         } else {
-          detail = this.mapBand === 'all' ? 'last 30 QSOs' : `last 30 QSOs on ${bandLabel(this.mapBand)}`;
+          detail = this.mapDotsLabel();
         }
         const blob = await renderMapPng(svg, {
           caption: {
@@ -689,7 +704,19 @@ function mapPanel() {
         const t = this.sectionTally();
         return `${t.worked} / ${t.total} worked`;
       }
-      return this.mapBand === 'all' ? 'last 30 QSOs' : `last 30 QSOs on ${bandLabel(this.mapBand)}`;
+      return this.mapDotsLabel();
+    },
+
+    // What the dots are: "last 30 QSOs", "all QSOs on 40m", ...
+    mapDotsLabel() {
+      const what = this.mapAllQsos ? 'all QSOs' : 'last 30 QSOs';
+      return this.mapBand === 'all' ? what : `${what} on ${bandLabel(this.mapBand)}`;
+    },
+
+    // The All QSOs overlay's colour for a band (MAP_BAND_COLORS).
+    mapBandColor(band) {
+      const i = Math.max(0, this.mapBands().indexOf(band));
+      return MAP_BAND_COLORS[i % MAP_BAND_COLORS.length];
     },
 
     toggleWorldMap() {
@@ -746,7 +773,7 @@ function mapPanel() {
       const located = this.countedQsos()
         .filter((q) => !this.isQtc(q))
         .filter((q) => this.mapBand === 'all' || q.band === this.mapBand)
-        .slice(0, 30)
+        .slice(0, this.mapAllQsos ? Infinity : 30)
         .filter((q) => q.lat != null && q.lon != null);
 
       // One dot per station per spot: the same call worked on several bands
@@ -757,10 +784,13 @@ function mapPanel() {
       // dot if any of them was. Grouped by call AND spot, so a rover whose
       // exchange grid moved still gets a dot per location. band/mode stay
       // the newest QSO's.
+      //
+      // In the All QSOs overlay the dot is per band too, since its colour
+      // is the band: a station worked on three bands is three dots.
       const groups = new Map();
       for (const q of located) { // newest-first
         const pt = this.projectLatLon(q.lat, q.lon);
-        const id = `${q.call}|${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+        const id = `${q.call}|${pt.x.toFixed(1)},${pt.y.toFixed(1)}${this.mapAllQsos ? '|' + q.band : ''}`;
         let g = groups.get(id);
         if (!g) {
           g = {
@@ -781,6 +811,7 @@ function mapPanel() {
       // chip, as z-order instead of color). The sort is stable, so each
       // group keeps its oldest-to-newest order.
       const points = [...groups.values()].reverse();
+      if (this.mapAllQsos) return points; // colour is the band; no mult green to lift
       points.sort((a, b) => (a.mult === b.mult ? 0 : a.mult ? 1 : -1));
       return points;
     },
@@ -819,6 +850,9 @@ function mapPanel() {
 
     mapDotSvg(p, x, y) {
       const title = escapeHtml(`${p.call} — ${p.qsos.map((q) => `${bandLabel(q.band)} ${q.mode}${q.mult ? ' MULT' : ''}`).join(', ')}`);
+      if (this.mapAllQsos) {
+        return `<circle cx="${x}" cy="${y}" r="2.5" class="worldmap-dot worldmap-dot--band" style="fill:${this.mapBandColor(p.band)}"><title>${title}</title></circle>`;
+      }
       const cls = p.mult ? 'worldmap-dot worldmap-dot--mult' : 'worldmap-dot';
       const r = p.mult ? 4 : 3;
       // A nested <title> child, not a `title` attribute -- confirmed

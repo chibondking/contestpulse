@@ -214,6 +214,48 @@ describe('world map: band filter', () => {
   });
 });
 
+describe('map: All QSOs overlay', () => {
+  const located = (o) => qso({ lat: 50, lon: 10, ...o });
+  const many = () => [
+    ...Array.from({ length: 40 }, (_, i) => located({ call: `K${i}A`, band: '14', lon: i })),
+    ...Array.from({ length: 5 }, (_, i) => located({ call: `W${i}B`, band: '7', lon: 100 + i })),
+  ];
+
+  it('is off by default: the last 30', () => {
+    const d = dashboard();
+    d.qsos = many();
+    assert.equal(d.mapAllQsos, false);
+    assert.equal(d.mapPoints().length, 30);
+    assert.equal(d.mapSubtitle(), 'last 30 QSOs');
+  });
+
+  it('shows every located QSO, and with a band picked every QSO on it', () => {
+    const d = dashboard();
+    d.qsos = [...many(), qso({ call: 'NOLOC', band: '14' })];
+    d.mapAllQsos = true;
+    assert.equal(d.mapPoints().length, 45);
+    assert.equal(d.mapSubtitle(), 'all QSOs');
+    d.mapBand = '7';
+    assert.equal(d.mapPoints().length, 5);
+    assert.equal(d.mapSubtitle(), 'all QSOs on 40m');
+  });
+
+  it('one dot per station per band, each in its band colour (Charts page order)', () => {
+    const d = dashboard();
+    d.qsos = [located({ call: 'DL1A', band: '14' }), located({ call: 'DL1A', band: '7' }), located({ call: 'DL1A', band: '14', mode: 'SSB' })];
+    assert.equal(d.mapPoints().length, 1); // last 30: one dot for the station
+    d.mapAllQsos = true;
+    const pts = d.mapPoints();
+    assert.deepEqual([...pts].map((p) => p.band).sort(), ['14', '7']);
+    assert.equal(d.mapBandColor('7'), '#3987e5'); // lowest band first
+    assert.equal(d.mapBandColor('14'), '#d95926');
+    const svg = d.mapDotsSvg();
+    assert.match(svg, /worldmap-dot--band" style="fill:#3987e5"/);
+    assert.match(svg, /worldmap-dot--band" style="fill:#d95926"/);
+    assert.doesNotMatch(svg, /worldmap-dot--mult/);
+  });
+});
+
 describe('map pulse on the newest QSO', () => {
   const located = (o) => qso({ lat: 50, lon: 10, ext_id: 'a', ...o });
 
