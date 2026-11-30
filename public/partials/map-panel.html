@@ -45,14 +45,25 @@
   <!-- x-if, not x-show: a hidden map shouldn't keep recomputing the
        terminator every second or hold its images in the layout. -->
   <!-- The US/VE atlas, for US/VE and ARRL (atlasMode()). -->
-  <!-- Band filter: All, or one band. Only offered once the log has more
-       than one band (with one, All already is that band). Dots only, so
-       not for an ARRL contest's section map. -->
-  <div class="map-bands" role="group" aria-label="Show QSOs on band" x-show="showWorldMap && atlasMode() !== 'sections' && qsos.length > 0 && mapBands().length > 1">
-    <button type="button" class="map-band" :aria-pressed="mapBand === 'all'" @click="mapBand = 'all'">All</button>
-    <template x-for="b in mapBands()" :key="b">
-      <button type="button" class="map-band" :aria-pressed="mapBand === b" @click="mapBand = b" x-text="bandLabel(b)"></button>
-    </template>
+  <!-- Last 30 | All QSOs (mapAllQsos: every located QSO, coloured by
+       band), then the band filter: All, or one band -- only offered once
+       the log has more than one band (with one, All already is that
+       band). In All QSOs each band button carries its colour swatch, so
+       the filter is the legend too. Dots only, so not for an ARRL
+       contest's section map. -->
+  <div class="map-bands" x-show="showWorldMap && atlasMode() !== 'sections' && qsos.length > 0">
+    <span class="map-band-group" role="group" aria-label="Which QSOs">
+      <button type="button" class="map-band" :aria-pressed="!mapAllQsos" @click="mapAllQsos = false">Last 30</button>
+      <button type="button" class="map-band" :aria-pressed="mapAllQsos" @click="mapAllQsos = true" title="Every QSO, coloured by band">All QSOs</button>
+    </span>
+    <span class="map-band-group" role="group" aria-label="Show QSOs on band" x-show="mapBands().length > 1">
+      <button type="button" class="map-band" :aria-pressed="mapBand === 'all'" @click="mapBand = 'all'">All</button>
+      <template x-for="b in mapBands()" :key="b">
+        <button type="button" class="map-band" :aria-pressed="mapBand === b" @click="mapBand = b">
+          <span class="map-band-swatch" x-show="mapAllQsos" :style="'background:' + mapBandColor(b)"></span><span x-text="bandLabel(b)"></span>
+        </button>
+      </template>
+    </span>
   </div>
   <!-- Map HUD (mapHud()): once Score/Rate/Radios have scrolled up out
        of sight, the map carries the newest QSO and the score so a

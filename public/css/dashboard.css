@@ -780,6 +780,17 @@ body {
   padding: 0.15rem 0.6rem;
   cursor: pointer;
 }
+.map-band-group { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.map-band-group + .map-band-group { margin-left: 0.6rem; }
+.map-band-swatch {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  margin-right: 0.3em;
+  vertical-align: 0.05em;
+  box-shadow: 0 0 0 1px var(--map-mark-edge);
+}
 .map-band:hover { color: var(--text); border-color: var(--muted); }
 .map-band[aria-pressed="true"] {
   color: var(--surface);
@@ -803,6 +814,12 @@ body {
 /* Green, like .chip--mult -- a new multiplier is a good thing, not a
    different severity. */
 .worldmap-dot--mult { fill: var(--map-mult); }
+
+/* All QSOs overlay: small, thin-edged and a little see-through, so a
+   cluster reads as density rather than one blob. Fill is the band's
+   colour, set inline (mapBandColor()). */
+.worldmap-dot--band { stroke-width: 0.5; fill-opacity: 0.85; filter: none; }
+.worldmap-dot--band:hover { r: 4; }
 
 .worldmap-dot--mult:hover { r: 6; }
 
