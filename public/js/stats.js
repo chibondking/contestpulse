@@ -42,7 +42,7 @@ function stats() {
       this.logId = new URLSearchParams(location.search).get('log');
       await this.fetchData();
       if (this.logId) return;
-      const socket = io();
+      const socket = io({ query: { page: 'stats' } });
       // A QTC series is ten rows in ten seconds and a backfill is the whole
       // log at once; each used to cost a full reload of /api/qsos. Coalesce
       // a burst into one reload shortly after it starts.

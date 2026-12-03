@@ -9,6 +9,7 @@ const {
   getSetting, setSetting,
 } = require('../db/queries');
 const { getStatuses } = require('../state/bridgeStatus');
+const viewers = require('../state/viewers');
 const { getVersionInfo } = require('../version');
 const { resolveLookupConfig, stripSuffix } = require('../lookup');
 const { getLookupService, getUdpListeners, getCosbService } = require('../udp');
@@ -83,6 +84,8 @@ router.get('/health', (req, res) => {
       // "something's actually wrong, not just between polls" threshold.
       stale: solarStaleMs != null && solarStaleMs > 3 * 120 * 60000,
     },
+    // Open socket.io connections (tabs, not people) -- see state/viewers.js.
+    viewers: viewers.snapshot(),
   });
 });
 

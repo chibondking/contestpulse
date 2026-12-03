@@ -240,6 +240,8 @@ describe('GET /api/health', () => {
     assert.ok(Array.isArray(body.bridges));
     assert.ok('lookup' in body);
     assert.ok('solar' in body);
+    // No socket server in this harness, so nobody is connected.
+    assert.deepEqual(body.viewers, { now: 0, peak_5m: 0, by_page: {} });
   });
 });
 

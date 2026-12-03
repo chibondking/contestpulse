@@ -106,7 +106,7 @@ function dashboard() {
         this.fetchBusts();
       });
 
-      const socket = this.initLiveFeed();
+      const socket = this.initLiveFeed('board');
       this.initMapPanel();
       this.initMultBell();
 
