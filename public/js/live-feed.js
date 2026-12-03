@@ -130,9 +130,10 @@ function liveFeed() {
       for (const fn of listeners[event] || []) fn(...args);
     },
 
-    // Open the socket, load the current state and start the timers.
-    initLiveFeed() {
-      const socket = io();
+    // Open the socket, load the current state and start the timers. `page`
+    // names this page for the viewer count on /api/health (state/viewers.js).
+    initLiveFeed(page) {
+      const socket = io({ query: { page } });
 
       socket.on('connect',    () => this.onSocketConnect());
       socket.on('disconnect', () => { this.connected = false; });

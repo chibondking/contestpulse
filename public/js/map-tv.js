@@ -11,7 +11,7 @@ function mapTv() {
     tvMode: true,
 
     init() {
-      this.initLiveFeed();
+      this.initLiveFeed('map');
       this.initMapPanel();
       this.initMultBell();
     },

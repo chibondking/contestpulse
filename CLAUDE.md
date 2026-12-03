@@ -591,14 +591,21 @@ setup, ports, paths or a tenant/hamdata command, update them too.
 
 - `GET /api/health` -- for an external monitor (the ops dashboard), not the
   frontend. `{ status: "ok"|"degraded", checks: { db, udp_listeners },
-  bridges, lookup, solar }`, 200 on ok / 503 on degraded. `status` is
+  bridges, lookup, solar, viewers }`, 200 on ok / 503 on degraded. `status` is
   strictly about contestscore's own liveness -- SQLite reachable, the three
   UDP sockets actually bound (each listener's own `.bound` flag, set only
   once `dgram`'s async `bind()` callback fires -- see `src/udp/*Listener.js`)
   -- never about whether a contest happens to be producing data right now,
   which isn't this server's fault either way. `bridges`/`lookup`/`solar` are
   informational diagnostics alongside that (same shapes as their own GET
-  routes below), not inputs to `status`.
+  routes below), not inputs to `status`. `viewers` is `{ now, peak_5m,
+  by_page }`: open socket.io connections (tabs, not people -- no address is
+  kept), the most open at once in the last 5 minutes (rolling, so readers
+  don't reset each other), and a count per page. Each socket client names
+  its page in the handshake (`io({ query: { page } })`: `board`, `map`,
+  `charts`, `stats`, `tui`); anything else counts as `other`
+  (`src/state/viewers.js`). A new live page passes its own name and adds
+  it to `PAGES`.
 - `GET /api/qsos` -- all QSOs, optional `?band=&mode=&operator=`
 - `GET /api/features` -- optional-feature switches the dashboard reads before
   showing/hiding panels: `{ lookup: { provider, enabled }, solar: { enabled } }`.

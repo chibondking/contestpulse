@@ -553,7 +553,7 @@ function maybeRingBell(q, isNew) {
 }
 
 function wireSocket() {
-  const socket = io(BASE, { transports: ['websocket', 'polling'], reconnectionDelayMax: 10000 });
+  const socket = io(BASE, { query: { page: 'tui' }, transports: ['websocket', 'polling'], reconnectionDelayMax: 10000 });
 
   // A reconnect re-syncs from REST: whatever happened during the gap arrived
   // as events nobody was listening for. The first connect doesn't, since

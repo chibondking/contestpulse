@@ -55,7 +55,7 @@ function charts() {
       // a 48-hour contest shouldn't need a manual refresh to see a chart
       // move. The interval stays as a fallback in case an event is missed
       // (e.g. a brief disconnect), not as the primary update path anymore.
-      const socket = io();
+      const socket = io({ query: { page: 'charts' } });
       // Coalesce a burst of events (a QTC series, a backfill) into one
       // reload shortly after it starts, instead of one full reload each.
       let pending = null;
