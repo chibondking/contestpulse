@@ -1,3 +1,5 @@
+<p align="center"><img src="public/favicon.svg" alt="ContestPulse logo: CP over a heartbeat trace" width="128" height="128"></p>
+
 # contestscore
 
 Real-time ham radio contesting dashboard. Listens for UDP broadcasts from
