@@ -133,7 +133,13 @@ describe('server startup in tenant mode', () => {
   it('refuses to start without a token (it guards the admin actions)', () => {
     const r = run({ CONTESTSCORE_TENANT: 'k9ct', HAMDATA_URL: 'http://127.0.0.1:1' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /CONTESTSCORE_API_TOKEN is required/);
+    assert.match(r.stderr, /CONTESTPULSE_API_TOKEN is required/);
+  });
+
+  it('reads the new CONTESTPULSE_TENANT name too', () => {
+    const r = run({ CONTESTPULSE_TENANT: 'k9ct', HAMDATA_URL: 'http://127.0.0.1:1' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /tenant K9CT: CONTESTPULSE_API_TOKEN is required/);
   });
 
   it('refuses to start without HAMDATA_URL', () => {
