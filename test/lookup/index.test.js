@@ -259,7 +259,7 @@ describe('lookup via hamdata', () => {
       { HAMDATA_URL: 'http://127.0.0.1:3100/', LOOKUP_PROVIDER: 'hamqth', HAMQTH_USERNAME: 'u', HAMQTH_PASSWORD: 'p' },
       { lookup: {} },
     );
-    assert.deepEqual(r, { provider: 'hamdata', enabled: true, prg: 'contestscore', url: 'http://127.0.0.1:3100' });
+    assert.deepEqual(r, { provider: 'hamdata', enabled: true, prg: 'contestpulse', url: 'http://127.0.0.1:3100' });
   });
 
   it('keeps the record\'s own source so cache rows and busts match a direct lookup', async () => {
