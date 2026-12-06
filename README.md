@@ -15,8 +15,10 @@ LAN-local broadcasts there — see below). No build step either way.
 **Scope**: the core is realtime contest results — radio state, QSOs, score,
 live in the browser — and it stays the priority. Around it, operating aids
 that help while a contest is running earn their place one at a time: the
-offline log analyzer, HamQTH callsign lookup + a "possible busts" panel,
-and SFI/A/K space-weather indices in the header. Feature-parity with the
+world and ARRL section maps, a wall-display Map TV page, the mult bell,
+contestonlinescore.com standings, HamQTH callsign lookup + a "possible
+busts" panel, SFI/A/K space weather joined to the log, a terminal UI, and
+the offline log analyzer. Feature-parity with the
 original Node-RED dashboard is still not a goal (no DX-cluster/RBN spot map,
 no streaming overlay). See `CLAUDE.md` for the full reasoning and the
 current N1MM wire-format notes.
@@ -332,17 +334,71 @@ Every page has a **Theme** picker in the header: **Dark** (the default),
 **Light** (modeled on N1MM's classic look) or **WT2P** (the amber-on-black
 look of [wt2p.us](https://wt2p.us)). It's remembered per browser.
 
-- **`/` (Dashboard)** — live Score and Rate cards (each with a small trend
-  sparkline), Radios (band only — see Privacy below — plus a red/green
-  TX/RX dot per radio from N1MM's own `IsTransmitting` flag), an Operators
-  table (QSOs, points, peak rate in the last 60 and 10 minutes per
-  operator), the last 20 QSOs, and a by-continent QSO breakdown. The header
-  carries the connection status, the current ContestPulse feed status per
-  station, and the contest's grid locator (from the Score broadcast's
-  `<qth>` data). When a logger doesn't send `continent`/`zone`/
-  `countryprefix` on a QSO (TR4W, older N1MM), the server fills them from
-  the bundled country file — the same `enrichGeo` the log analyzer uses
-  (`src/analyze/geo.js`), fill-only, never overriding the packet.
+- **`/` (Dashboard)** — everything live, top to bottom:
+  - **Header:** connection status, each ContestPulse agent's feed status
+    (realtime / stale / offline), the grid locator from the score broadcast,
+    SFI / A / K, and the mult bell control (below).
+  - **Score:** QSOs, multipliers, score and DXCC entities worked, with a
+    score sparkline. A "catching up" chip shows while the logger's periodic
+    score broadcast is behind the live QSO log; with DXLog, a note explains
+    that its score arrives on its online-scoreboard timer.
+  - **Rate:** the trailing 10 / 30 / 60-minute rates (`/api/rate`), with a
+    sparkline.
+  - **Radios:** band and mode per radio (never the exact frequency — see
+    Privacy below), operator, a RUN tag, and a red/green TX/RX dot from
+    N1MM's own `IsTransmitting` flag. While transmitting, the F-key label
+    (`F1: CQ`) shows too.
+  - **Map:** a card with a **World | US/VE | ARRL** switch.
+    - **World** plots the last 30 QSOs on a relief / night-lights map with
+      a live grayline. Each dot is placed from the exchange grid, else the
+      callbook grid, else the country file; a callbook grid far from the
+      call's own country is ignored. The newest dot pulses for 5 seconds,
+      green for a new multiplier, and the transmitter is a red ring.
+    - **US/VE** is a North America atlas with state and province borders
+      and the same dots. DX off North America isn't drawn.
+    - **ARRL** is the 85 ARRL/RAC sections. During ARRL Sweepstakes and
+      Field Day it opens here: worked sections are filled in, the newest
+      new one pulses amber, the header counts "N / 85", and a **Needed**
+      list sits below. The section is the one copied in the logger, never a
+      callbook guess. In other contests it shows the outlines and the dots.
+    - **Last 30 | All QSOs:** All plots every located QSO, one dot per
+      station per band, coloured by band (the Charts page's colours); the
+      band buttons double as the legend. Made for seeing where the log was
+      concentrated once the contest is over.
+    - A **band filter**, **Save PNG** (3000×1500 with a caption strip
+      giving station, contest, count and UTC time, plus the band legend for
+      All QSOs) and **Hide**. The view you pick is remembered per browser,
+      for the contest you picked it in.
+    - Scroll down to the map and an **overlay** shows the last station
+      worked, QSOs / mults / points, the rate, DXCC and the COSB rank.
+  - **Operators:** QSOs, points and peak rate in the last 60 and 10 minutes
+    per operator.
+  - **Recent QSOs:** the last 20, with MULT and QTC chips, beside a
+    **By Continent** breakdown.
+  - **COSB Standings** and **Following** cards, when switched on (see
+    [contestonlinescore.com](#contestonlinescorecom-cosb)).
+  - **Possible Busts**, when callsign lookup is on (see
+    [Callsign lookup](#callsign-lookup)).
+
+  When a logger doesn't send `continent` / `zone` / `countryprefix` on a
+  QSO (TR4W, older N1MM), the server fills them from the bundled country
+  file (`src/analyze/geo.js` `enrichGeo`), fill-only, never overriding the
+  packet. After a server restart or a Wi-Fi drop, the page reloads its data
+  when the socket reconnects, so a wall display doesn't miss QSOs.
+
+  **Mult bell:** an optional desk-bell ding when a new multiplier is logged
+  (N1MM's `is_mult1/2/3`). Off by default and set per browser from the 🔔
+  button in the header, with an "only after N mults" threshold so the first
+  hours, when nearly every QSO is a mult, stay quiet. A double mult rings
+  twice, a triple three times. Edits, X-QSOs, QTCs and replayed backlogs
+  (N1MM timestamp over 15 minutes old) don't ring, and a burst rings once.
+  Browsers block sound until someone clicks the page, so a freshly loaded
+  wall display needs one click; the button says "click for sound" until
+  then, and its menu shows the bell's last decision (rang, or why not).
+- **`/map` (Map TV)** — the map card on its own, filling the screen, for a
+  wall display or a TV in the operating room. The overlay is always on;
+  there's no Save PNG or Hide. The mult bell rings here too, with the same
+  per-browser settings as the dashboard.
 - **`/charts.html` (Charts)** — the visual counterpart to the Stats page.
   Top of page: QSO rate and score over time, plus a QSOs-by-operator bar
   chart. Time axes are UTC (`13:40z`, with the date once a chart spans a
@@ -428,10 +484,20 @@ look of [wt2p.us](https://wt2p.us)). It's remembered per browser.
   a pre-contest reset never touches it. Retention: younger than
   `ANALYZE_TTL_DAYS` (1826, 5 years), with no count cap unless
   `ANALYZE_KEEP` is set. See `docs/ANALYZER.md`.
-- **`/admin.html` (Admin)** — reset the contest database before a contest
-  starts. Shows the current QSO count and score total, requires the admin
-  bearer token plus a confirmation checkbox, and is otherwise the only
-  place in the app with anything resembling an authenticated action.
+- **`/admin.html` (Admin)** — the board's settings, every action behind
+  the admin token: reset the contest database before a contest (with a
+  confirmation box); pause or resume callsign lookups, with a **Lookup
+  traffic** table; hide or show the Possible Busts panel; switch the COSB
+  Standings card and Publish to COSB on or off, and pick up to three
+  stations to follow; clear the callsign cache; and see which country file
+  is loaded. See [Admin page](#admin-page).
+- **Terminal (`npm run tui`)** — the same live results in a terminal, for
+  watching a contest over SSH with no browser: score, rate, radios,
+  operators, by-continent counts, the Stats page's at-a-glance tiles, recent
+  QSOs, and the mult bell (as a terminal bell). No map, busts or Admin.
+  It reads the same public API as the dashboard, so it works against any
+  ContestPulse. `--once` prints a plain-text snapshot instead. See
+  [tui/README.md](tui/README.md).
 
 ## Privacy: the exact running frequency never reaches a browser
 
@@ -473,7 +539,18 @@ in the gap appear without a manual page reload.
 | GET    | `/api/radios`           | Current state of all radios (`band`, never the exact frequency) |
 | GET    | `/api/rate`             | N1MM-style rate meter: QSOs/hr for trailing 10/30/60 min |
 | GET    | `/api/bridges`          | Realtime/stale/offline status per ContestPulse agent |
-| GET    | `/api/busts`            | Logged QSOs HamQTH doesn't recognise (`{ enabled, busts }`); `enabled:false` when lookup is off |
+| GET    | `/api/health`           | For a monitor: `status` (`ok`/`degraded`, 200/503) from the database and UDP listeners, plus `bridges`, `lookup`, `solar` and `viewers` (open tabs per page, now and peak over 5 min) |
+| GET    | `/api/cty`              | The loaded country file: date, version, entity count |
+| GET    | `/api/busts`            | Logged QSOs HamQTH doesn't recognise (`{ enabled, hidden, busts }`); `enabled:false` when lookup is off, `hidden:true` (empty list) when the Admin page hides the panel |
+| POST   | `/api/busts/hide`, `/api/busts/show` | Hide or show the Possible Busts panel (token if set) |
+| GET    | `/api/lookup/status`    | Callsign lookup state: provider, paused, queue, cache counts (and the shared hamdata's, if any) |
+| POST   | `/api/lookup/pause`, `/api/lookup/resume` | Stop or restart new lookups; remembered across restarts (token if set) |
+| GET    | `/api/lookup/stats`     | Lookup traffic: `{ board, box }` per provider, hourly and 24 h / 7 d / 90 d |
+| DELETE | `/api/lookup/cache`     | Forget every cached lookup (token if set, plus `X-Confirm: yes`) |
+| GET    | `/api/cosb`             | This station's COSB standings and publishing status; `?scope=cont:EU` or `zone:5` ranks within a continent or CQ zone |
+| POST   | `/api/cosb/standings`   | `{ enabled }`: the Standings card switch (token if set) |
+| POST   | `/api/cosb/publish`     | `{ enabled, user, password? }`: Publish to COSB (token if set; the password is never returned) |
+| GET/POST | `/api/cosb/follow`    | The stations this board follows (up to 3; token if set). The results show on the public Following card |
 | DELETE | `/api/db`               | Wipe all contest data (requires `X-Confirm: yes`, plus a bearer token if `CONTESTPULSE_API_TOKEN` is set) |
 | POST   | `/api/ingest/{radio,contact,score}` | Raw N1MM XML bytes from the ContestPulse agent (bearer token required, dispatched by XML root element like the UDP listeners) |
 | POST   | `/api/ingest/heartbeat` | `{ "station_id": "..." }` liveness ping from the ContestPulse agent |
@@ -501,6 +578,10 @@ curl -X DELETE http://localhost:3000/api/db -H "X-Confirm: yes"
 | `solar:update`   | Fresh space-weather reading (SFI/A/K)            |
 | `bridge:status`  | A ContestPulse agent's realtime/stale/offline status changed |
 | `db:cleared`     | Database wiped                                   |
+
+A client names its page in the socket.io handshake (`io({ query: { page:
+'board' } })`) for the viewer count in `/api/health`: `board`, `map`,
+`charts`, `stats` or `tui`. Anything else counts as `other`.
 
 ## Configuration
 
@@ -569,6 +650,19 @@ hint, not a verdict: a brand-new licensee or a special-event call can land
 there too. The list is derived fresh from the current log, so a call fixed
 in the logger drops off within a minute. The card is hidden entirely when
 lookup is off.
+
+**Log washing.** CQ WW's rules (and its 2026-11-21 statement) forbid
+correcting calls or exchanges after the contest from any database, and the
+busts list stays up once the contest is over. So the panel says "during the
+contest only", and the Admin page has a **Possible Busts Panel** switch.
+Hidden, the list can't be read from the API either (`GET /api/busts`
+returns `hidden: true` and an empty list). Lookups keep running, because
+the map uses their grids.
+
+**Lookup traffic.** The Admin page shows how many lookups this board made
+per hour and per provider: found, not found, errors, and answered from the
+cache without a request. On a box with a shared hamdata, it shows the box's
+real HamQTH requests too. Kept 90 days; a contest reset doesn't clear it.
 
 ## Space weather
 
@@ -708,10 +802,26 @@ the ContestPulse agent over HTTPS.
 
 ## Admin page
 
-`public/admin.html` (linked from the dashboard footer) is a small UI for
-`DELETE /api/db` — paste the admin token, tick the confirmation box, reset.
-It shows the current QSO count and score total first so you can see what
-you're about to delete. The token itself is the only thing protecting this
+`public/admin.html` (linked from the dashboard footer) holds the board's
+settings. Paste the admin token once and every card uses it:
+
+- **Reset Contest Database** — wipes QSOs, radios and scores before a
+  contest. It shows the current QSO count and score total first, and needs
+  the confirmation box ticked. Saved analyses, solar history and the
+  callsign cache are kept.
+- **Callsign Lookup (Busts)** — pause or resume lookups, with the
+  **Lookup traffic** table.
+- **Possible Busts Panel** — hide or show the panel (see
+  [Log washing](#callsign-lookup)).
+- **COSB Standings Card**, **Publish to contestonlinescore.com** and
+  **COSB: Stations to Follow** — see
+  [contestonlinescore.com](#contestonlinescorecom-cosb). The Follow card
+  appears only once the token is accepted.
+- **Callsign Lookup Cache** — forget every cached lookup.
+- **Country File** — which `cty.csv` is loaded (refreshed monthly, in use
+  after the next deploy).
+
+The token itself is the only thing protecting this
 page's action; there's no separate login, and it's deliberately reachable
 from the public URL rather than IP-restricted at the reverse-proxy layer —
 behind a tunnel like Cloudflare, every request already arrives from
