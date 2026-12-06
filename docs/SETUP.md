@@ -278,6 +278,29 @@ sudo systemctl restart contestscore
 
 ---
 
+## Optional extras
+
+All off until you switch them on; none of them is needed for the scoreboard
+itself. Details for each are in the [README](../README.md#pages).
+
+- **Callsign lookup and Possible Busts.** Set `LOOKUP_PROVIDER=hamqth` with
+  a free [HamQTH](https://www.hamqth.com/) login (`HAMQTH_USERNAME`,
+  `HAMQTH_PASSWORD`) and restart. The dashboard then flags calls HamQTH
+  doesn't know, and the map places more QSOs. Lookups can be paused, and
+  the busts panel hidden, from the Admin page.
+- **contestonlinescore.com.** On the Admin page: the **COSB Standings**
+  card (your rank and the stations around you), **Publish to COSB** (only
+  if your logger doesn't post there itself), and up to three stations to
+  follow.
+- **Mult bell.** The 🔕 button in the dashboard header: a ding for each
+  new multiplier, set per browser. A wall display needs one click on the
+  page before browsers allow it to make sound.
+- **Map TV.** Open `/map` on a TV or wall display: the map full screen,
+  with the score, rate and last QSO over it.
+- **Terminal view.** `npm run tui` in the install folder shows the live
+  results in a terminal; `--url https://your.scoreboard` points it at
+  another board.
+
 ## When something's not right
 
 | Symptom | Check |
