@@ -10,6 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { envVar } = require('./envname');
 
 const DEFAULT_PATH = path.join(__dirname, '..', '.env');
 
@@ -34,12 +35,13 @@ function parseEnv(text) {
 
 // Returns the names it set (for a startup log line).
 //
-// Skipped entirely in tenant mode (CONTESTSCORE_TENANT, set by the tenant's
-// systemd EnvironmentFile before node starts): every tenant shares one
-// checkout, and tenant.env only sets a handful of variables -- anything
-// else in a stray .env would silently apply to every hosted club.
+// Skipped entirely in tenant mode (CONTESTPULSE_TENANT, or the older
+// CONTESTSCORE_TENANT, set by the tenant's systemd EnvironmentFile before
+// node starts): every tenant shares one checkout, and tenant.env only sets
+// a handful of variables -- anything else in a stray .env would silently
+// apply to every hosted club.
 function loadEnvFile(file = DEFAULT_PATH, env = process.env) {
-  if (env.CONTESTSCORE_TENANT) return [];
+  if (envVar('TENANT', env)) return [];
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
   const set = [];

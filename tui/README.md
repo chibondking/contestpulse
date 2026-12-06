@@ -1,4 +1,4 @@
-# contestscore TUI
+# ContestPulse TUI
 
 A terminal front end for the live results dashboard, for when you're SSHed
 into the box and don't want a browser in the way.
@@ -12,7 +12,7 @@ the same machine. On the hosted box use `cstui` instead (`deploy/cstui`,
 installed to `/usr/local/bin` by the deploy): it runs this as the
 `contestscore` user, which a login user has to do anyway since the app
 directory is `750`, and looks the port up from the tenant's own
-`tenant.env` -- `cstui`, `cstui nw8s`, `cstui --list`. `--url` or `CONTESTSCORE_URL` point it somewhere else
+`tenant.env` -- `cstui`, `cstui nw8s`, `cstui --list`. `--url` or `CONTESTPULSE_URL` point it somewhere else
 (mostly useful for testing against a scratch instance on another port).
 
 ```
@@ -37,7 +37,7 @@ No multicolor theme (C64, DOS, Solarized), and that's the point rather
 than an omission: the moment a second hue carries meaning, the alert red
 stops being the only thing on the screen that isn't the background color.
 
-`--theme green` or `CONTESTSCORE_TUI_THEME=green` picks the one it starts
+`--theme green` or `CONTESTPULSE_TUI_THEME=green` picks the one it starts
 in (an unrecognised name just leaves it on amber), and since `cstui`
 passes its arguments straight through, `cstui nw8s --theme green` is how a
 given wall display keeps it. There's no dotfile -- same reasoning as the
@@ -79,7 +79,7 @@ terminal does for a bell is what you get. Same rules as the browser's: off
 unless you turn it on, a `--after N` style threshold so the early hours stay
 quiet, one ding per 2s burst (twice for a double mult, three times for a
 triple), and nothing for edits or a replayed backlog.
-`CONTESTSCORE_TUI_BELL=1` and `CONTESTSCORE_TUI_BELL_AFTER=50` set the
+`CONTESTPULSE_TUI_BELL=1` and `CONTESTPULSE_TUI_BELL_AFTER=50` set the
 startup state; `b` toggles it live.
 
 ## How it fits
@@ -109,3 +109,6 @@ a pipe, and what gets used to eyeball it in CI-ish ways:
 ```sh
 node tui/index.js --once
 ```
+
+The `CONTESTPULSE_*` variables were `CONTESTSCORE_*` before the rename;
+the old names still work.

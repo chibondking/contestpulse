@@ -1,8 +1,31 @@
-# contestscore
+# ContestPulse
 
 A real-time ham radio contesting dashboard. Inspired by the Node-RED-based
 Node-Red-Contesting-Dashboard, rebuilt as a clean, maintainable Node.js
 application.
+
+## The name
+
+The project is **ContestPulse** (CJ, 2026-12-06): repo `chibondking/
+contestpulse`, npm package `contestpulse`, agent binaries
+`contestpulse-agent-*`, settings `CONTESTPULSE_*`. It was called
+**contestscore** until then, and the old name is still in two kinds of place:
+
+- **Fallbacks that must keep working.** Every `CONTESTPULSE_X` setting also
+  answers to `CONTESTSCORE_X` (`src/envname.js` `envVar()`; the new name
+  wins). Standalone scripts that can't require it (`tui/index.js`,
+  `deploy/offline-server.js`, `tools/`) inline the same two-name read. The
+  parser accepts both backfill tags. The old `contestscore-agent-latest`
+  pre-release keeps getting the same binaries under their old names. A new
+  setting needs only the `CONTESTPULSE_` name.
+- **The box, deliberately not renamed yet**: the `contestscore` system user,
+  `/opt/contestscore/`, the `contestscore@` / `contestscore-offline@` /
+  `contestscore.service` units, `contestscore-tenant(-agent)`, `cstui`,
+  `contestscore-deploy.sh` (the CI deploy key's forced command) and the
+  `CONTESTSCORE_*` names inside each `tenant.env`. The ops repo depends on
+  all of these, so renaming them is its own change, coordinated with ops.
+  Don't rename them piecemeal. Older prose below that says "contestscore"
+  for the app means ContestPulse.
 
 ## Scope
 
@@ -247,7 +270,8 @@ Memory only; capped at 20,000 packets.
 the bridge came up are never broadcast again, so this reads N1MM's `.s3db`
 (`DXLOG`, filtered to one `ContestNR`; `DXLOG.ID` is the same GUID N1MM
 broadcasts) and POSTs each as `<contactinfo>` to `/api/ingest/contact`.
-Tagged `<app>ContestScore-Backfill</app>`, which is the one case where the
+Tagged `<app>ContestPulse-Backfill</app>` (the older `ContestScore-Backfill`
+is still accepted), which is the one case where the
 parser sets `logged_at` (normally our ingest time) from N1MM's timestamp --
 insert-only, so a re-send never moves it. Node 22.13+ `node:sqlite`, no
 dependency. User steps in `docs/SETUP.md`.
@@ -266,14 +290,16 @@ shows this per station_id via `GET /api/bridges` (initial load) and the
 stale/offline itself, which is caught by a periodic sweep since by
 definition no event fires when a station just goes quiet).
 
-The binaries are named **`contestscore-agent-<os>-<arch>`** (CJ,
-2026-11-09: one name with the repo, like station-status's agent; rolling
-`contestscore-agent-latest` pre-release). Releases up to v1.11.0 called
-them `contestpulse-*`. The Go source stays in `contestpulse/`, and the
-dashboard's "ContestPulse" header is unrelated and unchanged.
+The binaries are named **`contestpulse-agent-<os>-<arch>`** (rolling
+`contestpulse-agent-latest` pre-release), one name with the project since
+the ContestPulse rename (2026-12-06). They were `contestscore-agent-*` from
+2026-11-09, and `contestpulse-*` up to v1.11.0. The workflow also refreshes
+the old `contestscore-agent-latest` pre-release with the same binaries under
+their old names, so links already handed out keep working; drop that step
+once nobody uses them. The Go source is in `contestpulse/`.
 
 Binaries are cross-compiled for Windows x86-64, Linux x86-64, Linux ARM64,
-and Linux ARMv7 via `.github/workflows/contestscore-agent-build.yml` (same target
+and Linux ARMv7 via `.github/workflows/contestpulse-agent-build.yml` (same target
 matrix as the sibling station-status project's agent) -- N1MM itself only
 runs on Windows, but ContestPulse doesn't need to run on the same machine,
 just somewhere that can see N1MM's LAN broadcasts.
@@ -316,7 +342,7 @@ map or the live numbers composes these parts; it doesn't copy them.
 ## Project Structure
 
 ```
-contestscore/
+contestpulse/
   src/
     udp/
       radioListener.js      # dgram socket on :12060
@@ -354,6 +380,7 @@ contestscore/
       analyze.js            # POST/GET/DELETE /api/analyze* (the log analyzer)
     app.js                  # Express setup, mounts routes, serves /analyze + /compare shells
     env.js                  # loads <root>/.env at startup (never overrides the real env)
+    envname.js              # envVar(): CONTESTPULSE_* settings, CONTESTSCORE_* fallback
     server.js               # entry point: starts HTTP + UDP
   public/
     index.html              # dashboard shell
@@ -402,6 +429,7 @@ contestscore/
     udp/                    # integration tests with mock UDP senders
     routes/                 # REST API integration tests (in-memory SQLite)
   CLAUDE.md                 # this file
+  contestpulse.service      # systemd unit for a Pi / LAN install
   package.json
   .env.example
 ```
@@ -634,13 +662,13 @@ setup, ports, paths or a tenant/hamdata command, update them too.
 - `GET /api/bridges` -- realtime/stale/offline status of every station that
   has sent a ContestPulse heartbeat
 - `DELETE /api/db` -- clear all QSOs (pre-contest reset, requires `X-Confirm:
-  yes`, plus a bearer token if `CONTESTSCORE_API_TOKEN` is set -- see
+  yes`, plus a bearer token if `CONTESTPULSE_API_TOKEN` is set -- see
   `deploy/DEPLOY.md` for the public-deployment case). `public/admin.html` is
   a small UI for this: paste the token, confirm, reset. Deliberately no
   nginx-layer IP restriction on top of the token (see DEPLOY.md) -- the
   token alone is the security boundary.
 - `POST /api/ingest/{radio,contact,score}` -- raw N1MM XML bytes from the
-  ContestPulse bridge; requires `Authorization: Bearer <CONTESTSCORE_API_TOKEN>`
+  ContestPulse bridge; requires `Authorization: Bearer <CONTESTPULSE_API_TOKEN>`
   and 503s if that env var isn't set (fails closed, no LAN-only fallback)
 - `POST /api/ingest/heartbeat` -- `{ "station_id": "..." }` liveness ping
   from ContestPulse, same auth as above
@@ -736,7 +764,7 @@ Dashboard should be readable on a TV across the room.
   The pure suites also run under Deno on a machine without Node
   (`deno test --allow-read --no-check --unstable-detect-cjs`).
 - ContestPulse has its own Go tests (`contestpulse/*_test.go`, run in CI by
-  `.github/workflows/contestscore-agent-build.yml`).
+  `.github/workflows/contestpulse-agent-build.yml`).
 - No E2E browser tests for now; the frontend is thin enough to test manually.
 
 Run tests: `npm test`
@@ -803,7 +831,7 @@ npm start
 
 Dashboard available at `http://<pi-hostname>.local:3000`
 
-To run as a service, use the provided `contestscore.service` systemd unit file.
+To run as a service, use the provided `contestpulse.service` systemd unit file.
 
 ## Callsign Lookup
 
@@ -928,20 +956,21 @@ chip. The analyzer never triggers a fetch.
 
 ## Tenant mode (hosted club scoreboards)
 
-`CONTESTSCORE_TENANT=<call>` (+ optional `CONTESTSCORE_TENANT_NAME`) marks
+`CONTESTPULSE_TENANT=<call>` (+ optional `CONTESTPULSE_TENANT_NAME`; the
+older `CONTESTSCORE_*` names work too, and `tenant.env` files use them) marks
 an instance as one club's scoreboard on a shared VPS -- see `src/tenant.js`.
 Everything about it lives there and is read from env per request:
 - The **Admin page stays available** (CJ, 2026-10-09): each club resets
   its own contest data, switches its own lookups on/off and clears its own
   callsign cache. Every one of those actions needs the club's token, and
   `server.js` refuses to start in tenant mode without
-  `CONTESTSCORE_API_TOKEN` -- or without `HAMDATA_URL`, or with a
+  `CONTESTPULSE_API_TOKEN` -- or without `HAMDATA_URL`, or with a
   malformed id -- so a hosted admin page can never be open.
 - `GET /api/features` gains `tenant: { call, name }` (null standalone).
   The header and tab title stay "ContestPulse" (CJ, 2026-10-08): the
   station call already shows in the score panel.
 - The analyzer and ingest are unchanged: both gated by this instance's own
-  `CONTESTSCORE_API_TOKEN`, which in tenant mode is the club's token.
+  `CONTESTPULSE_API_TOKEN`, which in tenant mode is the club's token.
 - **No UDP sockets** (`src/udp/index.js`): a tenant only receives
   ContestPulse's authenticated HTTPS ingest. The handlers are still wired,
   so ingest works; `getUdpListeners()` is null, which `/api/health` reads

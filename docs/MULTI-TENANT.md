@@ -60,7 +60,7 @@ The tools use **fixed paths** — keep them:
 
 ```bash
 sudo useradd --system --create-home --home /opt/contestscore --shell /usr/sbin/nologin contestscore
-sudo -u contestscore git clone https://github.com/chibondking/contestscore.git /opt/contestscore/app
+sudo -u contestscore git clone https://github.com/chibondking/contestpulse.git /opt/contestscore/app
 sudo install -o root -g root -m 755 /opt/contestscore/app/deploy/contestscore-deploy.sh /usr/local/bin/
 sudo /usr/local/bin/contestscore-deploy.sh
 ```
@@ -154,7 +154,7 @@ Check: `curl -s https://k9ct-score.example.org/api/features` shows
 ## 5. Hand the club its bridge settings
 
 Send them the two values from step 3. Their `config.json` for the
-ContestPulse bridge (download and run it exactly as in
+ContestPulse agent (download and run it exactly as in
 [SETUP.md section B](SETUP.md#in-the-shack-the-bridge)):
 
 ```json
@@ -188,7 +188,7 @@ HTTP 503, so a visitor sees that the scoreboard is paused rather than the
 proxy's own "Bad Gateway". The page reloads itself every minute, so a wall
 display picks the scoreboard back up on its own after `resume`. The
 stand-in is enabled, so a reboot still shows it. 503 also
-means the club's ContestPulse bridge holds its QSOs and keeps retrying
+means the club's ContestPulse agent holds its QSOs and keeps retrying
 instead of dropping them.
 
 **Delete** stops the club, disables it and moves its folder to

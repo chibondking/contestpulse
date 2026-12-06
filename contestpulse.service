@@ -1,11 +1,11 @@
 [Unit]
-Description=contestscore ham radio dashboard
+Description=ContestPulse ham radio contest dashboard
 After=network.target
 
 [Service]
 Type=simple
 User=pi
-WorkingDirectory=/home/pi/contestscore
+WorkingDirectory=/home/pi/contestpulse
 ExecStart=/usr/bin/node src/server.js
 Restart=on-failure
 RestartSec=5

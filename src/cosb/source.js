@@ -22,7 +22,7 @@ const SCOREBOARD_TTL_MS = 2 * 60000;
 const LIST_TTL_MS = 10 * 60000;
 const SUPPORTED_TTL_MS = 24 * 3600000;
 const TIMEOUT_MS = 20000;
-const USER_AGENT = 'contestscore';
+const USER_AGENT = 'contestpulse';
 
 const STORED = { list: 'cosb_contests', supported: 'cosb_supported' };
 

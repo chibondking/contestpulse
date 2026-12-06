@@ -1,6 +1,6 @@
 # Demo replay
 
-Play a captured contest back into a local contestscore as live N1MM UDP
+Play a captured contest back into a local ContestPulse as live N1MM UDP
 traffic, time-compressed, so you can narrate a real-time dashboard for a
 club talk without a radio or a contest in progress. The same machinery also
 doubles as a **multi-op load-test rig**: replay a whole real Cabrillo log
@@ -32,14 +32,14 @@ any browser and talk over it while it fills in.
 > are also **not addressed to a URL at all** — `--host`/`--radio-port`/
 > `--contact-port`/`--score-port` name a destination the same way N1MM's
 > own Broadcast Data config would, so pointing them at a real ContestPulse
-> relay (rather than a local contestscore's own UDP listeners) sends this
+> relay (rather than a local ContestPulse's own UDP listeners) sends this
 > tool's synthetic traffic through to whatever server that relay forwards
 > to, live-scoreboard included. Everything below defaults to `localhost` on
 > purpose -- change `--api`/`--host` deliberately, never by habit.
 
 ## One-time: a throwaway local instance
 
-From the repo root, run contestscore against a scratch database so the demo
+From the repo root, run ContestPulse against a scratch database so the demo
 never touches your real `data/qsos.db`:
 
 ```sh
@@ -112,7 +112,7 @@ node tools/demo/replay.js --reset --speed 40           # against your local inst
 For a *load* test specifically -- proving a real ContestPulse relay and
 the server hold up under multi-station volume, not just narrating a demo
 -- point `replay.js` at ContestPulse's own listening ports instead of a
-local contestscore's:
+local ContestPulse's:
 
 ```sh
 node tools/demo/replay.js --host <contestpulse-host> --speed 1
@@ -122,7 +122,7 @@ node tools/demo/replay.js --host <contestpulse-host> --speed 1
 real time" means here -- a full 48-hour contest log takes 48 hours; slice
 it first with `--from`/`--max`, or accept a higher `--speed`, for anything
 shorter). Leave `--reset` off entirely for this path -- there's no local
-`/api/db` to reset when the target is a relay, not a contestscore instance
+`/api/db` to reset when the target is a relay, not a ContestPulse instance
 you own.
 
 ## Re-capture
@@ -142,7 +142,7 @@ node tools/demo/snapshot.js --api http://localhost:3000
 - **Score.** `replay.js` re-derives the running score from the QSOs as it
   goes and auto-detects the formula (`points` vs `points × mults`) from the
   snapshot's score history. Override with `--score-formula`.
-- **Timestamps.** Packets carry the original QSO time, but contestscore
+- **Timestamps.** Packets carry the original QSO time, but ContestPulse
   stamps its own `logged_at` on receipt — so the rate meter and every
   time-based chart build over the *replay's* wall-clock, which is what you
   want on stage.

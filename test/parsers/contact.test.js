@@ -150,3 +150,19 @@ describe('parseContact', () => {
     assert.equal(c2.is_mult1, 0);
   });
 });
+
+// tools/n1mm-backfill.js tags its packets so the server keeps N1MM's own
+// timestamp as logged_at. The tag changed with the ContestPulse rename;
+// a backfill run from an older checkout must still be recognised.
+describe('parseContact backfill tag', () => {
+  const tagged = (app) => Buffer.from(base.replace('<app>N1MM</app>', `<app>${app}</app>`));
+  it('keeps N1MM\'s timestamp for ContestPulse-Backfill', async () => {
+    assert.equal((await parseContact(tagged('ContestPulse-Backfill'))).logged_at, '2020-01-17 16:43:38');
+  });
+  it('keeps N1MM\'s timestamp for the older ContestScore-Backfill', async () => {
+    assert.equal((await parseContact(tagged('ContestScore-Backfill'))).logged_at, '2020-01-17 16:43:38');
+  });
+  it('leaves logged_at to ingest time for N1MM\'s own packets', async () => {
+    assert.equal((await parseContact(Buffer.from(base))).logged_at, null);
+  });
+});

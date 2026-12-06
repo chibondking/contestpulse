@@ -1,6 +1,6 @@
 <p align="center"><img src="public/favicon.svg" alt="ContestPulse logo: CP over a heartbeat trace" width="128" height="128"></p>
 
-# contestscore
+# ContestPulse
 
 Real-time ham radio contesting dashboard. Listens for UDP broadcasts from
 [N1MM+](https://n1mmwp.hamdocs.com/) (and compatible loggers like TR4W) and
@@ -9,7 +9,7 @@ the browser.
 
 Runs standalone on a Raspberry Pi on a shack LAN with no cloud and no auth,
 or behind a reverse proxy as a public scoreboard (with a bearer-token-
-protected ingest API and a small Go relay, **ContestPulse**, to get N1MM's
+protected ingest API and a small Go relay, the **ContestPulse agent**, to get N1MM's
 LAN-local broadcasts there — see below). No build step either way.
 
 **Scope**: the core is realtime contest results — radio state, QSOs, score,
@@ -29,7 +29,7 @@ current N1MM wire-format notes.
   shack; loggers broadcast to it, everyone on the network watches. No
   internet, no accounts, nothing else to run.
 - **Public, on a VPS** (~45 min): a scoreboard anyone can open, fed from
-  the shack by the small **ContestPulse bridge** over HTTPS.
+  the shack by the small **ContestPulse agent** over HTTPS.
 
 Hosting scoreboards for **several clubs** on one server is a separate,
 optional setup: [docs/MULTI-TENANT.md](docs/MULTI-TENANT.md).
@@ -71,17 +71,17 @@ npm run dev        # auto-reload with nodemon
 npm test           # run the test suite
 ```
 
-## Running fully local — no VPS, no ContestPulse
+## Running fully local — no VPS, no agent
 
 The setup most single-station and club installs actually want: everything
-stays on your own LAN, contestscore listens for UDP directly, nothing
-leaves the building, no token, no HTTPS. ContestPulse only exists for the
+stays on your own LAN, ContestPulse listens for UDP directly, nothing
+leaves the building, no token, no HTTPS. The agent only exists for the
 opposite case — a station that isn't reachable from the logging PC's LAN,
 e.g. a remote/rented site relaying to a VPS (see
-[ContestPulse](#contestpulse) below). If every logging PC is on the same
-LAN as the machine running contestscore, you don't need it at all.
+[the ContestPulse agent](#the-contestpulse-agent) below). If every logging PC is on the same
+LAN as the machine running ContestPulse, you don't need it at all.
 
-1. **Run contestscore** on a Pi (or any always-on machine on the LAN) — see
+1. **Run ContestPulse** on a Pi (or any always-on machine on the LAN) — see
    [Deployment on Raspberry Pi](#deployment-on-raspberry-pi) below.
    Dashboard: `http://<hostname>.local:3000`, or `http://<lan-ip>:3000`,
    from any device on the network.
@@ -94,22 +94,22 @@ LAN as the machine running contestscore, you don't need it at all.
    - **N1MM+**: Config → Configure Ports, Mode Control, Winkey, etc. →
      **Broadcast Data** tab. Destination can be the LAN's broadcast address
      (e.g. `192.168.1.255`) or `255.255.255.255` — every machine on the
-     LAN, contestscore included, picks it up.
+     LAN, ContestPulse included, picks it up.
    - **not1mm**: Settings → **N1MM** tab → check **Send N1MM packets** and
      the Radio/Contact/Score sub-boxes, then set each port field to
-     `<contestscore-lan-ip>:12060` / `:12061` / `:12062` (radio and lookup
-     can share `:12060`). Point it at contestscore's own IP, **not** a
+     `<contestpulse-lan-ip>:12060` / `:12061` / `:12062` (radio and lookup
+     can share `:12060`). Point it at ContestPulse's own IP, **not** a
      broadcast address — not1mm's sender never sets `SO_BROADCAST`, so a
      broadcast destination fails silently (a `PermissionError` in its own
-     debug log, nothing reaches contestscore).
+     debug log, nothing reaches ContestPulse).
 4. **Multi-op**: repeat step 3 on every logging PC. They all send straight
    to the same machine; only one should have Score broadcasts on (see
    [N1MM+ configuration](#n1mm-configuration)'s note on that).
 
-That's the whole setup — no `CONTESTSCORE_API_TOKEN`, no reverse proxy, no
-ContestPulse binary anywhere in this picture. Those all belong to
+That's the whole setup — no `CONTESTPULSE_API_TOKEN`, no reverse proxy, no
+agent binary anywhere in this picture. Those all belong to
 [Deploying publicly behind a reverse proxy](#deploying-publicly-behind-a-reverse-proxy)
-and [ContestPulse](#contestpulse), for when a station genuinely isn't on
+and [the ContestPulse agent](#the-contestpulse-agent), for when a station genuinely isn't on
 the same LAN.
 
 ## Simulating N1MM traffic (no radio required)
@@ -144,7 +144,7 @@ node tools/demo/replay.js --reset --duration 8      # replay it into ~8 minutes
 
 Real inter-QSO gaps are preserved but compressed (`--speed` / `--duration`,
 clamped so a lull becomes a beat, not a stall); `--interval` gives a flat
-cadence instead; `--loop` repeats for a booth. It's a ContestPulse
+cadence instead; `--loop` repeats for a booth. It's an agent
 stand-in — same `<contactinfo>` / `<dynamicresults>` / `<RadioInfo>` UDP
 packet shapes and ports — so a plain browser tab pointed at the dashboard
 is all a viewer needs; nothing here drives one. See `tools/demo/README.md`.
@@ -162,7 +162,7 @@ enable UDP broadcasts on the **Broadcast Data** tab:
 
 Set the destination to the broadcast address of your shack LAN (e.g.
 `192.168.1.255`) or `255.255.255.255`. All machines on the LAN, including the
-Pi running contestscore, will receive the packets.
+Pi running ContestPulse, will receive the packets.
 
 Only one station should send **Score** broadcasts; configure N1MM+ on the
 master/logging PC accordingly. In a multi-op with separate physical
@@ -194,7 +194,7 @@ DXLog works best through its **N1MM-compatible UDP broadcast** — turn that on
 in DXLog's network/UDP settings.
 
 If DXLog is left on its **own (native) broadcast format**, QSOs still come
-through fully: contestscore recognises it (`<guid>`, `<logger>DXLog…`) and maps
+through fully: ContestPulse recognises it (`<guid>`, `<logger>DXLog…`) and maps
 its fields — `<guid>` as the QSO ID (so an edit or X-QSO updates the same QSO),
 `<stationid>`, `<nr>`, `<exch1>`–`<exch4>`, `<runqso>`, `<xqso>`, and
 `<mult1>`–`<mult3>`, which hold the multiplier itself (e.g. the call in CW-OPS)
@@ -202,7 +202,7 @@ and count as a mult whenever they're filled in. Radio and score packets are
 the same in both formats.
 
 DXLog sends each broadcast type to its own port, which differ from N1MM's
-defaults. Point ContestPulse at them in its `config.json`:
+defaults. Point the agent at them in its `config.json`:
 
 ```json
 "radio_port": 12064,
@@ -210,8 +210,8 @@ defaults. Point ContestPulse at them in its `config.json`:
 "score_port": 12062
 ```
 
-(contestscore itself dispatches by the packet's XML root element, so which
-port a packet arrives on doesn't matter once ContestPulse is listening on
+(ContestPulse itself dispatches by the packet's XML root element, so which
+port a packet arrives on doesn't matter once the agent is listening on
 it.) Verified against a DXLog.net 2.6.37 capture
 (`test/fixtures/dxlog/`); what differs from N1MM:
 
@@ -248,7 +248,7 @@ on-screen score window exactly), but N1MM+ never flags any individual
 `<contactinfo>` as a multiplier for this contest — `ismultiplier1/2/3`
 come across `False` on every QSO, even across several different countries
 worked. That's a gap in what N1MM+ itself broadcasts for WAE, not
-something contestscore's parser is missing — the pipeline faithfully
+something ContestPulse's parser is missing — the pipeline faithfully
 relays exactly what's on the wire. Effect: the Charts page's **Multiplier
 Contribution by Operator** and **Cumulative Multipliers** cards stay empty
 for a WAE contest, since there's no per-QSO data to sum, even though the
@@ -256,7 +256,7 @@ Score card's own total is right. Every other contest tested (CQ-WPX,
 CWT/CW-OPS) sends real per-QSO multiplier flags — this looks specific to
 WAE's broadcast path in N1MM+.
 
-Not currently planned to work around: doing so would mean contestscore
+Not currently planned to work around: doing so would mean ContestPulse
 computing its own multiplier tracking per contest type (WAE = country
 worked once regardless of band; most others differ) instead of trusting
 the logger's flag — a real feature, not a quick fix.
@@ -266,14 +266,14 @@ the logger's flag — a real feature, not a quick fix.
 [not1mm](https://github.com/mbridak/not1mm) is a real, working N1MM-packet
 source (see "Running fully local" above), but its N1MM-broadcast code path
 is newer and less exercised than N1MM+'s. Bugs found and fixed upstream
-while getting it working with contestscore:
+while getting it working with ContestPulse:
 
 - **Score never sent** — `send_n1mm_score` had no effect; not1mm never
   emitted a score packet at all, UDP or otherwise. Fix:
   [mbridak/not1mm#685](https://github.com/mbridak/not1mm/pull/685) (open).
 - **Continent/DXCC prefix hardcoded** — the `contactinfo` (ADD) packet
   always said `continent="NA" countryprefix="K"` regardless of who was
-  worked, dumping the whole log into contestscore's NA continent bucket.
+  worked, dumping the whole log into ContestPulse's NA continent bucket.
   Fixed: [mbridak/not1mm#686](https://github.com/mbridak/not1mm/pull/686)
   (merged).
 - **CQ zone frozen at "5"** — a key-name typo (`contact_info["zn"]`
@@ -282,7 +282,7 @@ while getting it working with contestscore:
   [mbridak/not1mm#687](https://github.com/mbridak/not1mm/pull/687)
   (merged).
 
-contestscore's realtime pipeline also now forces continent/countryprefix/
+ContestPulse's realtime pipeline also now forces continent/countryprefix/
 zone from the callsign (cty.csv, `src/analyze/geo.js`) rather than
 trusting the packet at all, so the two merged fixes are belt-and-suspenders
 at this point for any logger, not just not1mm. The score gap (#685) has no
@@ -292,7 +292,7 @@ either merges or you're running a not1mm build that already has it.
 ## Architecture
 
 ```
-N1MM+ (UDP broadcast, LAN-only)         ContestPulse (remote bridge)
+N1MM+ (UDP broadcast, LAN-only)         ContestPulse agent (remote)  
   :12060  RadioInfo    ---\                    |
   :12061  ContactInfo   |-- src/udp/dispatch.js  POST /api/ingest/{radio,contact,score}
   :12062  Score        ---/    (routes by XML       + /api/ingest/heartbeat
@@ -315,7 +315,7 @@ N1MM+ (UDP broadcast, LAN-only)         ContestPulse (remote bridge)
 
 Express (port 3000) serves the dashboard and a REST API. Socket.io runs on
 the same port. Both the raw-UDP path (LAN-only install) and the
-ContestPulse-relayed HTTP path (remote/public deployment) run every packet
+agent-relayed HTTP path (remote/public deployment) run every packet
 through the exact same parser/DB/emit functions — the ingest routes are
 just a second transport into `src/udp/dispatch.js`, not a separate code path.
 
@@ -423,7 +423,7 @@ look of [wt2p.us](https://wt2p.us)). It's remembered per browser.
   N1MM also
   carries points, multipliers, per-operator and run/S&P data; a bare
   Cabrillo doesn't, so those sections are hidden for it. Upload is gated by
-  `CONTESTSCORE_API_TOKEN` (paste it on the page, same as Admin); viewing a
+  `CONTESTPULSE_API_TOKEN` (paste it on the page, same as Admin); viewing a
   saved analysis is public. Stored separately from the live `qsos` table —
   a pre-contest reset never touches it. Retention: younger than
   `ANALYZE_TTL_DAYS` (1826, 5 years), with no count cap unless
@@ -472,11 +472,11 @@ in the gap appear without a manual page reload.
 | GET    | `/api/score/history`    | Full score time series; `?changes=1` returns only the broadcasts where the score moved |
 | GET    | `/api/radios`           | Current state of all radios (`band`, never the exact frequency) |
 | GET    | `/api/rate`             | N1MM-style rate meter: QSOs/hr for trailing 10/30/60 min |
-| GET    | `/api/bridges`          | Realtime/stale/offline status per ContestPulse station |
+| GET    | `/api/bridges`          | Realtime/stale/offline status per ContestPulse agent |
 | GET    | `/api/busts`            | Logged QSOs HamQTH doesn't recognise (`{ enabled, busts }`); `enabled:false` when lookup is off |
-| DELETE | `/api/db`               | Wipe all contest data (requires `X-Confirm: yes`, plus a bearer token if `CONTESTSCORE_API_TOKEN` is set) |
-| POST   | `/api/ingest/{radio,contact,score}` | Raw N1MM XML bytes from the ContestPulse bridge (bearer token required, dispatched by XML root element like the UDP listeners) |
-| POST   | `/api/ingest/heartbeat` | `{ "station_id": "..." }` liveness ping from ContestPulse |
+| DELETE | `/api/db`               | Wipe all contest data (requires `X-Confirm: yes`, plus a bearer token if `CONTESTPULSE_API_TOKEN` is set) |
+| POST   | `/api/ingest/{radio,contact,score}` | Raw N1MM XML bytes from the ContestPulse agent (bearer token required, dispatched by XML root element like the UDP listeners) |
+| POST   | `/api/ingest/heartbeat` | `{ "station_id": "..." }` liveness ping from the ContestPulse agent |
 | POST   | `/api/analyze`          | Upload raw Cabrillo/ADIF text (`?filename=`), bearer token required. Returns `{ id, meta }` |
 | POST   | `/api/analyze/from-live` | Snapshot the realtime `qsos` table into an analysis (no body, bearer token). Returns `{ id, meta }` |
 | GET    | `/api/analyze`          | `{ items, retention }` — saved analyses + effective keep/TTL (bearer token required) |
@@ -499,7 +499,7 @@ curl -X DELETE http://localhost:3000/api/db -H "X-Confirm: yes"
 | `score:update`   | Current score snapshot, including `grid6`        |
 | `lookup:result`  | Callsign lookup result (N1MM `<lookupinfo>` or HamQTH) |
 | `solar:update`   | Fresh space-weather reading (SFI/A/K)            |
-| `bridge:status`  | A ContestPulse station's realtime/stale/offline status changed |
+| `bridge:status`  | A ContestPulse agent's realtime/stale/offline status changed |
 | `db:cleared`     | Database wiped                                   |
 
 ## Configuration
@@ -525,15 +525,19 @@ curl -X DELETE http://localhost:3000/api/db -H "X-Confirm: yes"
 | `LOOKUP_PROVIDER`          | `none`           |
 | `QRZ_USERNAME`             | —                |
 | `QRZ_PASSWORD`             | —                |
-| `CONTESTSCORE_API_TOKEN`   | — (unset = no auth required; required for `/api/ingest/*` and analyzer writes, optional but recommended for `DELETE /api/db`) |
-| `BRIDGE_STALE_AFTER_MS`    | `30000` (ContestPulse heartbeat default is 10s) |
+| `CONTESTPULSE_API_TOKEN`   | — (unset = no auth required; required for `/api/ingest/*` and analyzer writes, optional but recommended for `DELETE /api/db`) |
+| `BRIDGE_STALE_AFTER_MS`    | `30000` (the agent's heartbeat default is 10s) |
 | `BRIDGE_OFFLINE_AFTER_MS`  | — (see `src/state/bridgeStatus.js`) |
 | `ANALYZE_KEEP`             | `0` — newest saved analyses to keep (0 = no count cap) |
 | `ANALYZE_TTL_DAYS`         | `1826` (5 years) — max age of a saved analysis (0 disables) |
 | `ANALYZE_MAX_BYTES`       | `5242880` — max upload size |
 | `HAMDATA_URL`              | — (unset = solar + lookup in-process; set = use a shared hamdata, see below) |
-| `CONTESTSCORE_TENANT`      | — (unset = normal install). A callsign-like id (`k9ct`) makes this a hosted club scoreboard: no UDP, and it refuses to start without `HAMDATA_URL` and `CONTESTSCORE_API_TOKEN` (the club's token, which guards its Admin page). |
-| `CONTESTSCORE_TENANT_NAME` | — display name for operators' tooling (`contestscore-tenant list`, the ops dashboard); the page header stays "ContestPulse" |
+| `CONTESTPULSE_TENANT`      | — (unset = normal install). A callsign-like id (`k9ct`) makes this a hosted club scoreboard: no UDP, and it refuses to start without `HAMDATA_URL` and `CONTESTPULSE_API_TOKEN` (the club's token, which guards its Admin page). |
+| `CONTESTPULSE_TENANT_NAME` | — display name for operators' tooling (`contestscore-tenant list`, the ops dashboard); the page header stays "ContestPulse" |
+
+The `CONTESTPULSE_*` variables were `CONTESTSCORE_*` before the project took
+the ContestPulse name; the old names still work, and the new one wins if both
+are set.
 
 Copy `.env.example` to `.env` (next to `package.json`) and fill in any
 values you want to override; it's read at startup (`src/env.js`). Anything
@@ -603,7 +607,7 @@ matched. With hamdata, COSB is fetched once per contest for the whole box.
 
 ## hamdata (several instances on one box)
 
-If you run **one** contestscore, skip this (setup steps for the
+If you run **one** ContestPulse, skip this (setup steps for the
 multi-club case: [docs/MULTI-TENANT.md](docs/MULTI-TENANT.md)). hamdata is an optional shared
 service for a server hosting several instances (one per club/callsign): it
 polls hamqsl.com once and does every callsign lookup with one set of HamQTH
@@ -669,11 +673,11 @@ Dashboard available at `http://<hostname>.local:3000`.
 To run as a systemd service:
 
 ```bash
-sudo cp contestscore.service /etc/systemd/system/
-sudo systemctl enable --now contestscore
+sudo cp contestpulse.service /etc/systemd/system/
+sudo systemctl enable --now contestpulse
 ```
 
-The service file assumes the app lives at `/home/pi/contestscore` and runs as
+The service file assumes the app lives at `/home/pi/contestpulse` and runs as
 the `pi` user — edit if your setup differs.
 
 ## Deploying publicly behind a reverse proxy
@@ -681,9 +685,9 @@ the `pi` user — edit if your setup differs.
 For a deployment reachable outside your own LAN (e.g. a VPS fronted by
 nginx/Cloudflare Tunnel rather than reached directly by hostname), see
 [deploy/DEPLOY.md](deploy/DEPLOY.md) — it covers binding to localhost,
-requiring `CONTESTSCORE_API_TOKEN` on the ingest routes and (recommended)
-`DELETE /api/db`, and getting N1MM's data there via the **ContestPulse**
-bridge (`contestpulse/` — a small standalone binary that relays N1MM's UDP
+requiring `CONTESTPULSE_API_TOKEN` on the ingest routes and (recommended)
+`DELETE /api/db`, and getting N1MM's data there via the **ContestPulse
+agent** (`contestpulse/` — a small standalone binary that relays N1MM's UDP
 broadcasts over authenticated HTTPS, no VPN needed; Tailscale/ZeroTier is
 documented as an alternative). `.github/workflows/deploy.yml` runs the test
 suite on every push to `main` and, if it passes, deploys automatically via
@@ -700,7 +704,7 @@ Manage them with `sudo contestscore-tenant create <id> --name "..."` /
 `list` / `show` / `suspend` / `resume` / `export` / `delete` (installed by
 the deploy script from `deploy/contestscore-tenant`; run it with no
 arguments for help). Tenants open no UDP ports — data arrives only from
-ContestPulse over HTTPS.
+the ContestPulse agent over HTTPS.
 
 ## Admin page
 
@@ -715,7 +719,7 @@ behind a tunnel like Cloudflare, every request already arrives from
 couldn't actually distinguish an admin's device from anyone else on the
 internet.
 
-## ContestPulse
+## The ContestPulse agent
 
 N1MM's UDP broadcasts are LAN-local — they don't reach a remote instance on
 their own. ContestPulse runs on (or near) the shack LAN, relays N1MM's
@@ -727,10 +731,10 @@ or **offline** (`bridge:status` socket event / `GET /api/bridges`) instead
 of just silently going quiet during a lull in QSOs.
 
 Pre-built binaries (Windows x86-64, Linux x86-64, Linux ARM64, Linux ARMv7 —
-see `.github/workflows/contestscore-agent-build.yml`) are on this repo's Releases
-page under the rolling `contestscore-agent-latest` tag. Configure
+see `.github/workflows/contestpulse-agent-build.yml`) are on this repo's Releases
+page under the rolling `contestpulse-agent-latest` tag. Configure
 `contestpulse/config.example.json` (`station_id`, `server_url`, `api_token`)
-and run `contestscore-agent-<platform> config.json` — nothing else to install.
+and run `contestpulse-agent-<platform> config.json` — nothing else to install.
 See `contestpulse/` and `deploy/DEPLOY.md` for details.
 
 The contact relay prints every packet's raw bytes to the console as it
@@ -744,12 +748,12 @@ not just whether an already-received packet made it upstream.
 
 **QSOs aren't lost when the server blips.** If the scoreboard server is
 restarting or unreachable (a deploy, a VPS reboot, a network drop),
-ContestPulse holds every contact packet — QSOs, edits, deletes — in memory,
+The agent holds every contact packet — QSOs, edits, deletes — in memory,
 in order, and keeps retrying until the server is back, then sends the
 backlog. Its window says so (`holding QSOs in memory…`, then `server
 reachable again … sending N held packet(s)`). Radio and score aren't held:
 each is a snapshot the next broadcast replaces. Held packets live in memory
-only, so restarting ContestPulse itself during an outage loses them; the
+only, so restarting the agent itself during an outage loses them; the
 hold is capped at 20,000 packets (~10,000 QSOs).
 
 Its HTTP client (`contestpulse/httpclient.go`) uses a short
@@ -769,7 +773,7 @@ src/
   analyze/                Cabrillo + ADIF parsers, per-contest exchange maps, cty.csv resolver + geo.js (shared with the realtime pipeline), orchestrator
   db/                     better-sqlite3: schema, migrations, queries
   socket/                 socket.io init and event wiring
-  state/bridgeStatus.js   ContestPulse heartbeat freshness tracking
+  state/bridgeStatus.js   agent heartbeat freshness tracking
   routes/                 REST endpoints (api.js) + ingest.js (bridge) + analyze.js (log upload)
 public/
   index.html, charts.html, stats.html, solar.html, analyze.html, compare.html, admin.html   The pages
@@ -788,7 +792,7 @@ tools/demo/                Replay a captured real contest as live UDP traffic (p
 deploy/                    DEPLOY.md + the production deploy script
 docs/ANALYZER.md           the offline log analyzer, in full
 contestpulse/              Standalone Go relay (Go sources + its own tests)
-.github/workflows/         CI + auto-deploy + ContestPulse cross-compile/release + monthly cty.csv refresh PR
+.github/workflows/         CI + auto-deploy + agent cross-compile/release + monthly cty.csv refresh PR
 test/
   parsers/                Parser unit tests
   analyze/                Cabrillo/ADIF/cty parser + orchestrator unit tests
@@ -804,7 +808,7 @@ test/
 - **Database**: better-sqlite3 (synchronous, Pi-friendly)
 - **XML parsing**: xml2js
 - **Frontend**: Vanilla JS + Alpine.js + Chart.js (all via CDN)
-- **Relay**: ContestPulse, a dependency-free Go binary (`contestpulse/`)
+- **Relay**: the ContestPulse agent, a dependency-free Go binary (`contestpulse/`)
 - No TypeScript. No bundler. No framework.
 
 None of the three page scripts are loaded as `type="module"` — a module's

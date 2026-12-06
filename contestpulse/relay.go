@@ -37,12 +37,12 @@ const udpReadBufferSize = 65536
 var readErrorBackoff = 100 * time.Millisecond
 
 // relay listens on one local UDP port for N1MM broadcast traffic and
-// forwards every datagram, byte for byte, to a contestscore ingest endpoint
+// forwards every datagram, byte for byte, to a ContestPulse ingest endpoint
 // over HTTPS with a bearer token. It never inspects or understands the
-// payload -- contestscore's own parsers (the same ones its UDP listeners
+// payload -- the server's own parsers (the same ones its UDP listeners
 // use for a LAN install) do that server-side, so this stays correct even if
 // N1MM's packet schema changes, and there's nothing here to keep in sync
-// with contestscore's XML handling.
+// with the server's XML handling.
 type relay struct {
 	label     string // for log lines only, e.g. "radio"
 	port      int

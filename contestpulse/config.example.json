@@ -7,5 +7,5 @@
   "score_port": 12062,
   "heartbeat_interval_seconds": 10,
   "log_contact_packets": true,
-  "log_file": "contestscore-agent.log"
+  "log_file": "contestpulse-agent.log"
 }

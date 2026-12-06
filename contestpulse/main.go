@@ -1,19 +1,19 @@
 // ContestPulse relays N1MM's UDP broadcasts (RadioInfo, ContactInfo/
 // ContactReplace/ContactDelete/lookupinfo, and Score/dynamicresults) from a
-// shack computer to a contestscore instance that isn't reachable directly
+// shack computer to a ContestPulse server that isn't reachable directly
 // over LAN broadcast -- e.g. a VPS. It forwards raw bytes over authenticated
-// HTTPS rather than trusting UDP over a VPN: contestscore's ingest API never
+// HTTPS rather than trusting UDP over a VPN: the server's ingest API never
 // accepts unauthenticated broadcast traffic directly, matching the same
 // design used for the sibling station-status agent.
 //
 // Alongside relaying, ContestPulse sends a heartbeat on a fixed interval
-// (default 10s) so contestscore's dashboard can show whether a station's
+// (default 10s) so the server's dashboard can show whether a station's
 // feed is realtime, stale, or offline -- see heartbeat.go's header comment
 // for why that can't be inferred from relayed traffic alone.
 //
 // Usage:
 //
-//	contestscore-agent config.json
+//	contestpulse-agent config.json
 package main
 
 import (
@@ -25,14 +25,14 @@ import (
 )
 
 // version is stamped at build time by CI (-ldflags "-X main.version=...",
-// see .github/workflows/contestscore-agent-build.yml) with the contestscore
+// see .github/workflows/contestpulse-agent-build.yml) with the ContestPulse
 // version from package.json plus the commit, so a running binary can be
 // matched to a release. A local `go build` reports "dev".
 var version = "dev"
 
 func main() {
 	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
-		fmt.Println("contestscore-agent", version)
+		fmt.Println("contestpulse-agent", version)
 		return
 	}
 

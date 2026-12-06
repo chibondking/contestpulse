@@ -67,7 +67,7 @@ function normaliseSearch(s) {
 }
 
 function createHamqthClient({
-  username, password, prg = 'contestscore', fetchImpl, now = Date.now,
+  username, password, prg = 'contestpulse', fetchImpl, now = Date.now,
 } = {}) {
   if (!username || !password) throw new Error('HamQTH client needs a username and password');
   const doFetch = fetchImpl || globalThis.fetch;

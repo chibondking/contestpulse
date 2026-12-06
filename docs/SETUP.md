@@ -2,9 +2,10 @@
 
 ContestPulse is a live contest scoreboard: your logger's score, QSOs,
 radios, rate and a world map, updating in the browser as you log. This
-repo is **contestscore**, the dashboard server. The small **ContestPulse
-bridge** program (`contestpulse`) is only needed when the scoreboard runs
-somewhere other than your shack LAN.
+repo is the dashboard server. The small **ContestPulse agent**
+(`contestpulse-agent`) is only needed when the scoreboard runs somewhere
+other than your shack LAN. (The project was called contestscore until
+December 2026; old links and settings still work.)
 
 Pick the setup that matches where the scoreboard will run:
 
@@ -22,7 +23,7 @@ Both A and B work with **N1MM+**, **DXLog.net**, **not1mm** and **TR4W**
 ## A. On your LAN
 
 Everything stays in the building. The logging PCs broadcast to the machine
-running contestscore; anyone on the network opens the dashboard.
+running ContestPulse; anyone on the network opens the dashboard.
 
 **You need:** any always-on machine on the shack network (a Raspberry Pi is
 perfect) with **Node.js 18 or newer** and **git**.
@@ -30,8 +31,8 @@ perfect) with **Node.js 18 or newer** and **git**.
 1. **Install and start it**
 
    ```bash
-   git clone https://github.com/chibondking/contestscore.git
-   cd contestscore
+   git clone https://github.com/chibondking/contestpulse.git
+   cd contestpulse
    npm install --omit=dev
    npm start
    ```
@@ -54,20 +55,20 @@ perfect) with **Node.js 18 or newer** and **git**.
      or the machine's IP, with the ports above. Only **one** PC in a
      multi-op should send Score.
    - **not1mm**: Settings → **N1MM** tab → *Send N1MM packets*, then set
-     each port to `<contestscore-ip>:12060` / `:12061` / `:12062`. Use the
+     each port to `<contestpulse-ip>:12060` / `:12061` / `:12062`. Use the
      machine's IP — not a broadcast address (not1mm can't broadcast).
    - **DXLog.net**: turn on its N1MM-compatible UDP broadcast — see the
      README's [DXLog section](../README.md#dxlognet-configuration).
 
    Log a test QSO; it appears within a second.
 
-3. **Start it at boot** (optional). Edit `contestscore.service` in the repo
+3. **Start it at boot** (optional). Edit `contestpulse.service` in the repo
    root so `User=` and `WorkingDirectory=` match where you cloned it
-   (default: user `pi`, `/home/pi/contestscore`), then:
+   (default: user `pi`, `/home/pi/contestpulse`), then:
 
    ```bash
-   sudo cp contestscore.service /etc/systemd/system/
-   sudo systemctl enable --now contestscore
+   sudo cp contestpulse.service /etc/systemd/system/
+   sudo systemctl enable --now contestpulse
    ```
 
 That's the whole LAN setup — no token, no HTTPS, no bridge.
@@ -105,14 +106,14 @@ That's the whole LAN setup — no token, no HTTPS, no bridge.
 
 The scoreboard lives on an internet server with a hostname
 (`scoreboard.example.org`). N1MM's broadcasts can't reach it on their own,
-so the **ContestPulse bridge** runs in the shack and forwards them over
+so the **ContestPulse agent** runs in the shack and forwards them over
 HTTPS with a secret token.
 
 ```
  shack LAN                                 internet
  ┌──────────┐  UDP   ┌──────────────┐  HTTPS + token  ┌──────────────┐   ┌──────────┐
- │ N1MM+    │ ─────▶ │ ContestPulse │ ──────────────▶ │ contestscore │ ◀─│ browsers │
- │ (logger) │        │ bridge       │                 │ (VPS)        │   └──────────┘
+ │ N1MM+    │ ─────▶ │ ContestPulse │ ──────────────▶ │ ContestPulse │ ◀─│ browsers │
+ │ (logger) │        │ agent        │                 │ server (VPS) │   └──────────┘
  └──────────┘        └──────────────┘                 └──────────────┘
 ```
 
@@ -126,7 +127,7 @@ serve HTTPS (steps below cover Caddy, nginx, or a Cloudflare Tunnel).
 
    ```bash
    sudo useradd --system --create-home --home /opt/contestscore --shell /usr/sbin/nologin contestscore
-   sudo -u contestscore git clone https://github.com/chibondking/contestscore.git /opt/contestscore/app
+   sudo -u contestscore git clone https://github.com/chibondking/contestpulse.git /opt/contestscore/app
    sudo -u contestscore bash -c 'cd /opt/contestscore/app && npm install --omit=dev && mkdir -p data'
    ```
 
@@ -143,7 +144,7 @@ serve HTTPS (steps below cover Caddy, nginx, or a Cloudflare Tunnel).
    ```
    HTTP_HOST=127.0.0.1
    DB_PATH=/opt/contestscore/app/data/qsos.db
-   CONTESTSCORE_API_TOKEN=<the token you just generated>
+   CONTESTPULSE_API_TOKEN=<the token you just generated>
    ```
    (plus the HamQTH lines from section A if you want lookups), then
    `sudo chmod 600 contestscore.env`.
@@ -181,17 +182,18 @@ serve HTTPS (steps below cover Caddy, nginx, or a Cloudflare Tunnel).
 
 ### In the shack: the bridge
 
-5. **Download the bridge** from the
-   [Releases page](https://github.com/chibondking/contestscore/releases) —
-   the latest **contestscore-agent vX.Y.Z** release (releases up to
-   v1.11.0 named the same files `contestpulse-*`):
+5. **Download the agent** from the
+   [Releases page](https://github.com/chibondking/contestpulse/releases) —
+   the **contestpulse-agent-latest** release, always the newest build.
+   (Older releases name the same files `contestscore-agent-*`, and up to
+   v1.11.0 `contestpulse-*`.)
 
    | File | For |
    |---|---|
-   | `contestscore-agent-windows-amd64.exe` | Windows (e.g. the N1MM PC itself) |
-   | `contestscore-agent-linux-arm64` | Raspberry Pi 4/5, 64-bit OS |
-   | `contestscore-agent-linux-armv7` | Raspberry Pi, 32-bit OS |
-   | `contestscore-agent-linux-amd64` | Linux PC |
+   | `contestpulse-agent-windows-amd64.exe` | Windows (e.g. the N1MM PC itself) |
+   | `contestpulse-agent-linux-arm64` | Raspberry Pi 4/5, 64-bit OS |
+   | `contestpulse-agent-linux-armv7` | Raspberry Pi, 32-bit OS |
+   | `contestpulse-agent-linux-amd64` | Linux PC |
 
    It can run on the logging PC or on any machine that receives N1MM's
    broadcasts.
@@ -208,7 +210,7 @@ serve HTTPS (steps below cover Caddy, nginx, or a Cloudflare Tunnel).
      "score_port": 12062,
      "heartbeat_interval_seconds": 10,
      "log_contact_packets": true,
-     "log_file": "contestscore-agent.log"
+     "log_file": "contestpulse-agent.log"
    }
    ```
 
@@ -218,7 +220,7 @@ serve HTTPS (steps below cover Caddy, nginx, or a Cloudflare Tunnel).
    place to search or copy from. With `log_contact_packets` on, it shows
    every packet N1MM sent, e.g. whether a WAE QTC was broadcast at all.
 
-7. **Run it**: `contestscore-agent-windows-amd64.exe config.json` (or the Linux
+7. **Run it**: `contestpulse-agent-windows-amd64.exe config.json` (or the Linux
    file; `chmod +x` it first). Leave it running during the contest. Point
    N1MM at the bridge's machine exactly as in [section A, step 2](#a-on-your-lan).
 
@@ -281,8 +283,8 @@ sudo systemctl restart contestscore
 | Symptom | Check |
 |---|---|
 | Dashboard stays empty | The logger's broadcast ports/destination; on a VPS, that the bridge is running and its window shows packets arriving. |
-| Bridge logs `401` | The token in `config.json` doesn't match `CONTESTSCORE_API_TOKEN` on the server. |
-| Bridge logs `503` | The server has no `CONTESTSCORE_API_TOKEN` set — ingest refuses everything until it does. |
+| Bridge logs `401` | The token in `config.json` doesn't match `CONTESTPULSE_API_TOKEN` (or the older `CONTESTSCORE_API_TOKEN`) on the server. |
+| Bridge logs `503` | The server has neither `CONTESTPULSE_API_TOKEN` nor the older `CONTESTSCORE_API_TOKEN` set — ingest refuses everything until it does. |
 | "Port in use" on 12061 with FlexRadio / SmartSDR CAT | SmartSDR's Spots connection owns that port. Move N1MM's Contacts broadcast and the bridge's `contact_port` to e.g. 13061 — see [deploy/DEPLOY.md](../deploy/DEPLOY.md). |
 | Score shows, QSOs don't (or the reverse) | Only one PC should send Score; every PC sends Radio and Contacts. |
 | The page doesn't update live behind nginx | The `Upgrade` / `Connection "upgrade"` proxy headers are missing. |

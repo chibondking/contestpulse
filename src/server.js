@@ -10,18 +10,19 @@ const { createSolarService } = require('./solar');
 const config = require('../config/default.json');
 const { getTenant } = require('./tenant');
 const { resolveHamdataUrl } = require('./hamdata/client');
+const { envVar } = require('./envname');
 
 // Tenant mode (src/tenant.js) is only valid against a shared hamdata --
 // fail loudly at startup rather than run a hosted scoreboard that quietly
 // polls hamqsl itself and has no callsign lookup. getTenant() also throws
-// on a malformed CONTESTSCORE_TENANT.
+// on a malformed CONTESTPULSE_TENANT.
 const tenant = getTenant();
 if (tenant && !resolveHamdataUrl(process.env, config)) {
   console.error(`tenant ${tenant.call}: HAMDATA_URL is required in tenant mode -- refusing to start`);
   process.exit(1);
 }
-if (tenant && !process.env.CONTESTSCORE_API_TOKEN) {
-  console.error(`tenant ${tenant.call}: CONTESTSCORE_API_TOKEN is required in tenant mode (it guards the admin actions) -- refusing to start`);
+if (tenant && !envVar('API_TOKEN')) {
+  console.error(`tenant ${tenant.call}: CONTESTPULSE_API_TOKEN is required in tenant mode (it guards the admin actions) -- refusing to start`);
   process.exit(1);
 }
 if (tenant) console.log(`tenant mode: ${tenant.call} (${tenant.name})`);
@@ -44,5 +45,5 @@ startMonitor(io);
 createSolarService({ io }).start();
 
 httpServer.listen(port, host, () => {
-  console.log(`contestscore running at http://${host}:${port}`);
+  console.log(`ContestPulse running at http://${host}:${port}`);
 });

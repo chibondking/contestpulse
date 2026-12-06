@@ -23,7 +23,7 @@
  * --dry-run prints the sent/received counts and a sample QTC packet, so
  * you can check a log actually holds them before sending.
  *
- * Packets are tagged <app>ContestScore-Backfill</app>, which tells the
+ * Packets are tagged <app>ContestPulse-Backfill</app>, which tells the
  * server to keep N1MM's own timestamp as the QSO's logged_at (see
  * src/parsers/contact.js) so the rate meter and charts aren't spiked with
  * hundreds of "just now" QSOs. Old QSOs don't ring the mult bell (it skips
@@ -45,10 +45,11 @@
  *
  *   --contest <nr|latest>  ContestNR from the listing, or "latest" (the
  *                          newest contest that has QSOs).
- *   --api <url>            contestscore base URL. Required to send; no
+ *   --api <url>            ContestPulse server base URL. Required to send; no
  *                          default, so it never writes anywhere by habit.
- *   --token <t>            Bearer token (the instance's CONTESTSCORE_API_TOKEN).
- *                          Default: $CONTESTSCORE_API_TOKEN.
+ *   --token <t>            Bearer token (the instance's CONTESTPULSE_API_TOKEN).
+ *                          Default: $CONTESTPULSE_API_TOKEN (or the older
+ *                          $CONTESTSCORE_API_TOKEN).
  *   --mycall <call>        <mycall> to send. Default: the database's Station call.
  *   --dry-run              Print the count and the first packet; send nothing.
  */
@@ -62,7 +63,7 @@ function opt(name, fallback) {
 }
 const flag = (name) => argv.includes(`--${name}`);
 
-const BACKFILL_APP = 'ContestScore-Backfill';
+const BACKFILL_APP = 'ContestPulse-Backfill';
 
 const esc = (v) => String(v == null ? '' : v).trim()
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -199,9 +200,9 @@ async function main() {
   }
 
   const api = opt('api', null);
-  const token = opt('token', process.env.CONTESTSCORE_API_TOKEN);
+  const token = opt('token', process.env.CONTESTPULSE_API_TOKEN || process.env.CONTESTSCORE_API_TOKEN);
   if (!api) { console.error('--api <url> is required to send (or use --dry-run).'); process.exit(2); }
-  if (!token) { console.error('--token (or CONTESTSCORE_API_TOKEN) is required.'); process.exit(2); }
+  if (!token) { console.error('--token (or CONTESTPULSE_API_TOKEN) is required.'); process.exit(2); }
   const url = `${api.replace(/\/$/, '')}/api/ingest/contact`;
 
   // Oldest first: a live dashboard prepends each one, so the newest ends on top.

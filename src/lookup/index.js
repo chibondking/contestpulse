@@ -51,7 +51,7 @@ function stripSuffix(raw) {
 // this instance just asks it.
 function resolveLookupConfig(env = process.env, config = defaultConfig) {
   const lk = config.lookup || {};
-  const prg = lk.prg || 'contestscore';
+  const prg = lk.prg || 'contestpulse';
   // An explicit LOOKUP_PROVIDER=none in the environment turns lookups off
   // even with hamdata (a hosted club that doesn't want them). Only the env
   // var counts here -- config/default.json's 'none' is just the default.
