@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// contestscore TUI -- a terminal front end for the live results dashboard
+// ContestPulse TUI -- a terminal front end for the live results dashboard
 // (public/index.html), for watching a contest over SSH on a headless box
 // with no browser in the way.
 //
@@ -42,7 +42,9 @@ function argVal(name) {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : null;
 }
-const BASE = (argVal('--url') || process.env.CONTESTSCORE_URL || 'http://localhost:3000')
+// CONTESTPULSE_* is the name; the older CONTESTSCORE_* still works.
+const envVar = (n) => process.env[`CONTESTPULSE_${n}`] || process.env[`CONTESTSCORE_${n}`];
+const BASE = (argVal('--url') || envVar('URL') || 'http://localhost:3000')
   .replace(/\/+$/, '');
 // A one-shot plain-text snapshot instead of a live screen: --once, or any
 // time stdout isn't a terminal (`node tui/index.js | cat`, a cron check).
@@ -111,8 +113,8 @@ const THEME_NAMES = Object.keys(THEMES);
 // shouldn't own persistent state, and on a tenant box `cstui` passes its
 // arguments straight through, so `cstui nw8s --theme green` is the way to
 // make it stick for a given wall display.
-let theme = THEME_NAMES.includes(String(argVal('--theme') || process.env.CONTESTSCORE_TUI_THEME || '').toLowerCase())
-  ? String(argVal('--theme') || process.env.CONTESTSCORE_TUI_THEME).toLowerCase()
+let theme = THEME_NAMES.includes(String(argVal('--theme') || envVar('TUI_THEME') || '').toLowerCase())
+  ? String(argVal('--theme') || envVar('TUI_THEME')).toLowerCase()
   : 'amber';
 // Reads `theme` at call time, not at definition time, so the toggle takes
 // effect on the very next render without rebuilding every painter.
@@ -313,12 +315,12 @@ const state = {
 };
 
 // Mult bell: off unless asked for, same default as the browser's. Toggled
-// live with `b`; CONTESTSCORE_TUI_BELL / _BELL_AFTER set the startup value
+// live with `b`; CONTESTPULSE_TUI_BELL / _BELL_AFTER set the startup value
 // (no localStorage equivalent here, and a dotfile felt like more state than
 // a view-only tool should own).
 const bell = {
-  enabled: /^(1|true|on|yes)$/i.test(process.env.CONTESTSCORE_TUI_BELL || ''),
-  after: Math.max(0, Math.floor(Number(process.env.CONTESTSCORE_TUI_BELL_AFTER)) || 0),
+  enabled: /^(1|true|on|yes)$/i.test(envVar('TUI_BELL') || ''),
+  after: Math.max(0, Math.floor(Number(envVar('TUI_BELL_AFTER'))) || 0),
 };
 let lastDingAt = null;
 
@@ -938,6 +940,6 @@ async function main() {
 main().catch((err) => {
   exited = true;
   process.stdout.write('\x1b[?25h\x1b[?1049l');
-  console.error(`contestscore-tui: ${err.message}`);
+  console.error(`contestpulse-tui: ${err.message}`);
   process.exit(1);
 });

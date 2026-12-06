@@ -26,7 +26,9 @@ const http = require('http');
 
 const port = Number(process.env.HTTP_PORT || 3000);
 const host = process.env.HTTP_HOST || '127.0.0.1';
-const name = (process.env.CONTESTSCORE_TENANT_NAME || process.env.CONTESTSCORE_TENANT || '').trim();
+// CONTESTPULSE_* is the name; the older CONTESTSCORE_* still works.
+const envVar = (n) => process.env[`CONTESTPULSE_${n}`] || process.env[`CONTESTSCORE_${n}`];
+const name = (envVar('TENANT_NAME') || envVar('TENANT') || '').trim();
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

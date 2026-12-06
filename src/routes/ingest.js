@@ -9,6 +9,7 @@ const router = Router();
 // the dgram listeners receive, just carried over HTTPS instead of LAN UDP.
 // No Content-Type assumption: the bridge just forwards whatever N1MM sent.
 const rawBody = require('express').raw({ type: () => true, limit: '64kb' });
+const { envVar } = require('../envname');
 
 // Unlike DELETE /api/db (which stays usable with no token configured, for a
 // pure LAN install with no reverse proxy), ingest has no LAN-only fallback
@@ -16,9 +17,9 @@ const rawBody = require('express').raw({ type: () => true, limit: '64kb' });
 // the LAN, so an unconfigured token means "not set up", not "trust anyone":
 // fail closed rather than silently accepting unauthenticated writes.
 function requireToken(req, res, next) {
-  const token = process.env.CONTESTSCORE_API_TOKEN;
+  const token = envVar('API_TOKEN');
   if (!token) {
-    return res.status(503).json({ error: 'Ingest disabled: CONTESTSCORE_API_TOKEN is not set' });
+    return res.status(503).json({ error: 'Ingest disabled: CONTESTPULSE_API_TOKEN is not set' });
   }
   if (req.headers['authorization'] !== `Bearer ${token}`) {
     return res.status(401).json({ error: 'Missing or invalid bearer token' });

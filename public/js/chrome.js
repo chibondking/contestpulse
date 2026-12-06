@@ -77,7 +77,7 @@ const THEME_KEY = 'contestpulse_theme';
     footer.insertAdjacentHTML(
       'afterbegin',
       '<span>Created by <a href="https://wt2p.us" target="_blank" rel="noopener">WT2P</a> &middot; ' +
-        '<a href="https://github.com/chibondking/contestscore" target="_blank" rel="noopener">GitHub</a></span>',
+        '<a href="https://github.com/chibondking/contestpulse" target="_blank" rel="noopener">GitHub</a></span>',
     );
   }
   // Chart.js draws on a canvas, so it never sees the CSS font: give it the

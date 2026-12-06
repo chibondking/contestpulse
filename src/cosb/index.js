@@ -338,7 +338,7 @@ function createCosbService({ io = null, emitter = null, env = process.env, deps 
         headers: {
           'Content-Type': 'text/xml; charset=utf-8',
           Authorization: `Basic ${Buffer.from(`${pc.user}:${pc.password}`).toString('base64')}`,
-          'User-Agent': 'contestscore',
+          'User-Agent': 'contestpulse',
         },
         body,
         signal: AbortSignal.timeout(POST_TIMEOUT_MS),

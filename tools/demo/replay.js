@@ -23,7 +23,7 @@
  *
  *   --api <url>        contestscore base URL for --reset. Default:
  *                      http://localhost:3000
- *   --token <t>        Bearer token, if the target sets CONTESTSCORE_API_TOKEN.
+ *   --token <t>        Bearer token, if the target sets CONTESTPULSE_API_TOKEN.
  *   --host <addr>      UDP destination. Default: 127.0.0.1
  *   --radio-port <n>   Default 12060
  *   --contact-port <n> Default 12061
@@ -79,7 +79,7 @@ const positional = argv.find((a) => !a.startsWith('--')
 
 const CFG = {
   api: opt('api', 'http://localhost:3000').replace(/\/$/, ''),
-  token: opt('token', process.env.CONTESTSCORE_API_TOKEN || ''),
+  token: opt('token', process.env.CONTESTPULSE_API_TOKEN || process.env.CONTESTSCORE_API_TOKEN || ''),
   host: opt('host', '127.0.0.1'),
   radioPort: Number(opt('radio-port', 12060)),
   contactPort: Number(opt('contact-port', 12061)),

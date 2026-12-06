@@ -5,6 +5,7 @@ const {
   pruneAnalyzedLogs, getQsos, getLatestScore, getSolarForSession,
 } = require('../db/queries');
 const { analyzeLog, analyzeLiveQsos, newId } = require('../analyze');
+const { envVar } = require('../envname');
 
 const router = Router();
 
@@ -19,9 +20,9 @@ const TTL_DAYS = process.env.ANALYZE_TTL_DAYS != null ? Number(process.env.ANALY
 // means "not configured", not "open to all". Reading a saved analysis by
 // id stays public -- that's the point of a shareable /analyze/<id> link.
 function requireToken(req, res, next) {
-  const token = process.env.CONTESTSCORE_API_TOKEN;
+  const token = envVar('API_TOKEN');
   if (!token) {
-    return res.status(503).json({ error: 'Analyzer uploads disabled: CONTESTSCORE_API_TOKEN is not set' });
+    return res.status(503).json({ error: 'Analyzer uploads disabled: CONTESTPULSE_API_TOKEN is not set' });
   }
   if (req.headers['authorization'] !== `Bearer ${token}`) {
     return res.status(401).json({ error: 'Missing or invalid bearer token' });

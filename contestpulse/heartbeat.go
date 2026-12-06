@@ -17,7 +17,7 @@ type heartbeatPayload struct {
 
 // heartbeat posts a small liveness ping to the server on a fixed interval,
 // independent of whatever N1MM traffic is or isn't flowing through the
-// relays. This is the signal contestscore uses to tell "ContestPulse is
+// relays. This is the signal the server uses to tell "ContestPulse is
 // running and reachable" apart from "the contest is just quiet right now" --
 // Contact/Score packets only happen when something actually occurs, so they
 // can't be trusted alone as a liveness signal, and RadioInfo's own ~10s

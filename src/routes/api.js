@@ -20,6 +20,7 @@ const { getDb } = require('../db');
 const { resolveLatLonEnriched, ctyInfo } = require('../analyze/geo');
 const { getTenant } = require('../tenant');
 const { createHamdataClient } = require('../hamdata/client');
+const { envVar } = require('../envname');
 
 const router = Router();
 
@@ -109,11 +110,11 @@ router.get('/solar', (req, res) => {
 });
 
 // Same optional-bearer-token posture as DELETE /api/db: required whenever
-// CONTESTSCORE_API_TOKEN is set, a no-op on a LAN-only install with no
+// CONTESTPULSE_API_TOKEN is set, a no-op on a LAN-only install with no
 // token configured. Unlike DB reset, this is fully reversible (resume()
 // undoes it instantly), so no X-Confirm header is needed on top.
 function checkToken(req, res) {
-  const requiredToken = process.env.CONTESTSCORE_API_TOKEN;
+  const requiredToken = envVar('API_TOKEN');
   if (!requiredToken) return true;
   const auth = req.headers['authorization'] || '';
   if (auth === `Bearer ${requiredToken}`) return true;
@@ -425,12 +426,12 @@ router.post('/cosb/follow', (req, res) => {
 });
 
 // DELETE /api/db  requires X-Confirm: yes, plus a bearer token whenever
-// CONTESTSCORE_API_TOKEN is set. On a LAN-only install with no token
+// CONTESTPULSE_API_TOKEN is set. On a LAN-only install with no token
 // configured this behaves exactly as before; on a publicly reachable
 // deployment, set the token (and see deploy/ for restricting this route to
 // trusted source IPs at the reverse-proxy layer too).
 router.delete('/db', (req, res) => {
-  const requiredToken = process.env.CONTESTSCORE_API_TOKEN;
+  const requiredToken = envVar('API_TOKEN');
   if (requiredToken) {
     const auth = req.headers['authorization'] || '';
     if (auth !== `Bearer ${requiredToken}`) {

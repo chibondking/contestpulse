@@ -1,11 +1,16 @@
-name: contestscore-agent-build
+name: contestpulse-agent-build
 
 # Builds ContestPulse for every target the sibling station-status agent
 # ships — Windows x86-64, Linux x86-64, Linux ARM64, Linux ARMv7 — on every
 # branch push and every merge to main. Merges to main also refresh a
-# rolling "contestscore-agent-latest" pre-release with the four
-# contestscore-agent-* binaries attached (ContestPulse, renamed 2026-11-09 to
-# match the repo; the source stays in contestpulse/).
+# rolling "contestpulse-agent-latest" pre-release with the four
+# contestpulse-agent-* binaries attached.
+#
+# Names: contestpulse-* up to v1.11.0, contestscore-agent-* from 2026-11-09,
+# contestpulse-agent-* since the project took the ContestPulse name
+# (2026-12-06). The old rolling "contestscore-agent-latest" pre-release still
+# gets the same binaries under their old names, so download links already
+# handed out keep getting updates. Drop that step once nobody uses them.
 #
 # N1MM itself only runs on Windows, so Windows x86-64 is the primary target,
 # but ContestPulse doesn't need to run on the same machine as N1MM -- it
@@ -22,7 +27,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: contestscore-agent-build-${{ github.ref }}
+  group: contestpulse-agent-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -50,10 +55,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { goos: windows, goarch: amd64, name: contestscore-agent-windows-amd64.exe }
-          - { goos: linux,   goarch: amd64, name: contestscore-agent-linux-amd64 }
-          - { goos: linux,   goarch: arm64, name: contestscore-agent-linux-arm64 }
-          - { goos: linux,   goarch: arm, goarm: '7', name: contestscore-agent-linux-armv7 }
+          - { goos: windows, goarch: amd64, name: contestpulse-agent-windows-amd64.exe }
+          - { goos: linux,   goarch: amd64, name: contestpulse-agent-linux-amd64 }
+          - { goos: linux,   goarch: arm64, name: contestpulse-agent-linux-arm64 }
+          - { goos: linux,   goarch: arm, goarm: '7', name: contestpulse-agent-linux-armv7 }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
@@ -86,25 +91,49 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - name: Roll the contestscore-agent-latest tag to this commit
+      - name: Roll the rolling tags to this commit
         # softprops/action-gh-release won't move an existing published tag,
         # so a rolling "latest" needs the tag repointed by hand first.
         run: |
-          git tag -f contestscore-agent-latest
-          git push -f origin contestscore-agent-latest
+          for t in contestpulse-agent-latest contestscore-agent-latest; do
+            git tag -f "$t"
+            git push -f origin "$t"
+          done
       - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
-      - name: Refresh rolling "contestscore-agent-latest" pre-release
+      - name: Refresh rolling "contestpulse-agent-latest" pre-release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: contestscore-agent-latest
-          name: contestscore-agent binaries (latest main)
+          tag_name: contestpulse-agent-latest
+          name: contestpulse-agent binaries (latest main)
           body: >
             Auto-built from ${{ github.sha }} on
             ${{ github.event.head_commit.timestamp }}.
             Windows x86-64, Linux x86-64, Linux ARM64, Linux ARMv7.
           prerelease: true
           files: dist/*
+          fail_on_unmatched_files: true
+      - name: Copy the binaries under their old contestscore-agent-* names
+        working-directory: .
+        run: |
+          mkdir -p dist-old
+          for f in dist/contestpulse-agent-*; do
+            cp "$f" "dist-old/contestscore-agent-${f#dist/contestpulse-agent-}"
+          done
+          ls -la dist-old
+      - name: Refresh the old "contestscore-agent-latest" pre-release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: contestscore-agent-latest
+          name: contestscore-agent binaries (latest main) -- now contestpulse-agent
+          body: >
+            The agent is now called contestpulse-agent: get it from the
+            contestpulse-agent-latest release. These are the same binaries
+            under their old names, auto-built from ${{ github.sha }} on
+            ${{ github.event.head_commit.timestamp }}, kept updated for a
+            while so existing links still work.
+          prerelease: true
+          files: dist-old/*
           fail_on_unmatched_files: true

@@ -13,7 +13,7 @@
   },
   "lookup": {
     "provider": "none",
-    "prg": "contestscore",
+    "prg": "contestpulse",
     "qrz": {
       "username": "",
       "password": ""
