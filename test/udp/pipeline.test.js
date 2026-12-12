@@ -11,7 +11,7 @@ const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { initDb, closeDb } = require('../../src/db/index');
 const {
-  resetStatements, getQsos, getRadios, getLatestScore, getScoreBreakdown, cacheCallsign,
+  resetStatements, getQsos, getRadios, getLatestScore, getScoreBreakdown, cacheCallsign, upsertQso,
 } = require('../../src/db/queries');
 const { startListeners, emitter } = require('../../src/udp');
 
@@ -306,22 +306,37 @@ describe('contact pipeline', () => {
   });
 
   // contact:new goes out before the lookup runs, so the dashboard moves
-  // already-plotted dots off this event -- it must carry the grid's lat/lon
-  // and the suffix-stripped call to match QSOs by.
-  it('a found lookup:result with a grid carries lat/lon + base call', () => {
-    emitter.emit('lookup:result', { call: 'W1AW/4', grid: 'FN31pr', found: true, source: 'hamqth' });
+  // already-plotted dots off this event -- it carries a location per
+  // logged call the result covers, keyed by the full call.
+  const logged = (call, n) => upsertQso({ ext_id: `lk-${n}`, call, band: '20', mode: 'CW', contestnr: 1, mycall: 'WT2P' });
+
+  it('a found lookup:result carries a location for each logged call it covers', () => {
+    logged('W1AW', 1);
+    logged('W1AW/P', 2);
+    emitter.emit('lookup:result', { call: 'W1AW', grid: 'FN31pr', found: true, source: 'hamqth' });
     const evt = io.events.find((e) => e.name === 'lookup:result');
-    assert.equal(evt.payload.base, 'W1AW');
     assert.equal(evt.payload.locSource, 'hamqth');
-    assert.ok(Math.abs(evt.payload.lat - 41.73) < 0.05);
-    assert.ok(Math.abs(evt.payload.lon - -72.71) < 0.05);
+    for (const c of ['W1AW', 'W1AW/P']) {
+      assert.ok(Math.abs(evt.payload.locs[c].lat - 41.73) < 0.05, c);
+      assert.ok(Math.abs(evt.payload.locs[c].lon - -72.71) < 0.05, c);
+    }
+  });
+
+  // KP4/OK2WX logged on wt2p-score (2026-12-12): the lookup is for OK2WX,
+  // whose home grid is in Czechia. It must not move the Puerto Rico dot.
+  it("a prefix-portable call doesn't get the base call's home grid", () => {
+    logged('OK2WX', 3);
+    logged('KP4/OK2WX', 4);
+    emitter.emit('lookup:result', { call: 'OK2WX', grid: 'JN89', dxcc: '503', found: true, source: 'hamqth' });
+    const evt = io.events.find((e) => e.name === 'lookup:result');
+    assert.ok(evt.payload.locs.OK2WX);
+    assert.equal(evt.payload.locs['KP4/OK2WX'], undefined);
   });
 
   it('a not-found lookup:result carries no location', () => {
     emitter.emit('lookup:result', { call: 'XX9XXX', grid: 'FN31pr', found: false, source: 'hamqth' });
     const evt = io.events.find((e) => e.name === 'lookup:result');
-    assert.equal(evt.payload.lat, undefined);
-    assert.equal(evt.payload.base, undefined);
+    assert.equal(evt.payload.locs, undefined);
   });
 
   // DX cluster/RBN spot display is permanently out of scope (see CLAUDE.md's

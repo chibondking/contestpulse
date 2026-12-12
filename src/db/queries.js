@@ -297,6 +297,9 @@ function prepare() {
     getNotFoundCalls: db.prepare(
       "SELECT call FROM callsign_cache WHERE source = 'hamqth' AND json_extract(data, '$.found') = 0"
     ),
+    // Logged calls containing a base call (OK2WX -> OK2WX, OK2WX/P,
+    // KP4/OK2WX); the caller narrows them with stripSuffix().
+    getCallsLike: db.prepare("SELECT DISTINCT call FROM qsos WHERE call LIKE '%' || ? || '%'"),
 
     // Cache sync between boxes (hamdata's /lookup/export + /lookup/import,
     // driven by the ops dashboard's agents -- ops docs/design/63). Rows come
@@ -556,6 +559,7 @@ function importCallsignCache(rows) {
   return _importTx(rows);
 }
 function getNotFoundCalls() { return prepare().getNotFoundCalls.all().map((r) => r.call); }
+function getCallsLike(base) { return prepare().getCallsLike.all(String(base)).map((r) => r.call); }
 
 function insertSolarSnapshot(r = {}) {
   return prepare().insertSolarSnapshot.run({
@@ -640,7 +644,7 @@ module.exports = {
   upsertRadio, getRadios,
   insertScoreBreakdown, getLatestScore, getScoreHistory, getScoreBreakdown,
   getSetting, setSetting,
-  getCachedCallsign, getCachedLocation, cacheCallsign, getNotFoundCalls, countCallsignCache,
+  getCachedCallsign, getCachedLocation, cacheCallsign, getNotFoundCalls, getCallsLike, countCallsignCache,
   bumpLookupStat, getLookupStats, pruneLookupStats,
   insertSolarSnapshot, getLatestSolar, getSolarInRange, getSolarForSession,
   getSolarSince,

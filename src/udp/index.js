@@ -4,7 +4,7 @@ const { createContactListener } = require('./contactListener');
 const { createScoreListener } = require('./scoreListener');
 const {
   upsertRadio, upsertQso, getPersistedQso, deleteQso, insertScoreBreakdown, cacheCallsign,
-  getCachedLocation,
+  getCachedLocation, getCallsLike,
 } = require('../db/queries');
 const { freqToBand, publicQso } = require('../parsers/util');
 const { enrichGeo, lookupLatLon, resolveLatLonEnriched } = require('../analyze/geo');
@@ -131,18 +131,28 @@ function startListeners(io) {
   // (source 'n1mm') and by the HamQTH lookup service (source 'hamqth').
   emitter.on('lookup:result', (data) => {
     safely('lookup:result', () => { if (data.call) cacheCallsign(data.call, data, data.source || 'n1mm'); });
-    // The world-map location this result implies, so the dashboard can move
-    // the dots already plotted for this call. contact:new is emitted BEFORE
-    // the call is ever enqueued for lookup, so a first-time call's dot goes
-    // out on the country-file estimate; without this the better grid only
-    // reached the map on a page reload (GET /api/qsos reads the cache).
-    // Same rule as resolveLatLonEnriched: only a found result's grid
-    // that belongs to the call's own DXCC entity (geo.lookupLatLon), and
-    // the client still lets a QSO's own exchange grid win.
-    const loc = lookupLatLon(data.call, data);
-    io.emit('lookup:result', loc
-      ? { ...data, base: stripSuffix(data.call), lat: loc.lat, lon: loc.lon, locSource: data.source || 'lookup' }
-      : data);
+    // The world-map location this result implies for each logged call it
+    // covers, so the dashboard can move the dots already plotted. contact:new
+    // is emitted BEFORE the call is ever enqueued for lookup, so a first-time
+    // call's dot goes out on the country-file estimate; without this the
+    // better grid only reached the map on a page reload (GET /api/qsos reads
+    // the cache). `locs` is keyed by the FULL logged call and each one is
+    // checked with geo.lookupLatLon, exactly as the reload path does: the
+    // lookup is for the base call, and OK2WX's home grid is right for OK2WX
+    // and OK2WX/P but not for KP4/OK2WX (CJ, 2026-12-12: the live dot jumped
+    // to Czechia). The client still lets a QSO's own exchange grid win.
+    let locs = null;
+    if (data.found && data.call) {
+      const base = stripSuffix(data.call);
+      try {
+        for (const full of getCallsLike(base)) {
+          if (stripSuffix(full) !== base) continue;
+          const loc = lookupLatLon(full, data);
+          if (loc) (locs || (locs = {}))[full] = { lat: loc.lat, lon: loc.lon };
+        }
+      } catch { locs = null; }
+    }
+    io.emit('lookup:result', locs ? { ...data, locs, locSource: data.source || 'lookup' } : data);
   });
 
   // Back-fill lookups for QSOs already logged (server restarted mid-contest).
