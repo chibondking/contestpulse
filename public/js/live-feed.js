@@ -63,28 +63,6 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
-// "W1AW/4", "OK2CQR/P" -> the base call. Mirrors src/lookup/index.js's
-// stripSuffix() exactly (kept in sync by hand, like gridToLatLon above) --
-// lookup:result's `base` is the server's version, so the two must agree for
-// a portable call's dot to be matched.
-function stripSuffix(raw) {
-  const c = String(raw || '').trim().toUpperCase();
-  if (!c || !c.includes('/')) return c;
-
-  const parts = c.split('/').filter(Boolean);
-  if (parts.length === 1) return parts[0];
-
-  const tail = parts[parts.length - 1];
-  if (/^(P|M|MM|AM|A|R|QRP|LH|\d{1,2})$/.test(tail)) parts.pop();
-  if (parts.length === 1) return parts[0];
-
-  const looksLikeCall = (t) => /\d/.test(t) && t.length >= 3;
-  const [a, b] = parts;
-  if (looksLikeCall(a) && !looksLikeCall(b)) return a;
-  if (looksLikeCall(b) && !looksLikeCall(a)) return b;
-  return a.length >= b.length ? a : b;
-}
-
 // The Standings card's scope (setCosbScope()), per viewer.
 const COSB_SCOPE_KEY = 'contestpulse_cosb_scope';
 
@@ -167,17 +145,19 @@ function liveFeed() {
       // Fires for both N1MM's own <lookupinfo> and the HamQTH queue.
       socket.on('lookup:result', (data) => {
         this.emitLive('lookup', data);
-        // A found result with a usable grid carries lat/lon (src/udp/
-        // index.js). Move this call's already-plotted dots there -- their
-        // contact:new went out before the lookup ran, so they're sitting on
-        // the country-file estimate. A QSO's own exchange grid still wins,
-        // same as resolveLatLonEnriched on the server.
-        if (data && data.lat != null && data.lon != null && data.base) {
+        // A found result carries `locs`, a location per logged call it
+        // covers (src/udp/index.js), already checked against each call's
+        // own DXCC entity -- KP4/OK2WX isn't moved to OK2WX's home grid.
+        // Move those dots there: their contact:new went out before the
+        // lookup ran, so they're sitting on the country-file estimate. A
+        // QSO's own exchange grid still wins, same as resolveLatLonEnriched.
+        if (data && data.locs) {
           let moved = false;
           const qsos = this.qsos.map((q) => {
-            if (q.locSource === 'exchange' || stripSuffix(q.call) !== data.base) return q;
+            const loc = q.call && data.locs[q.call];
+            if (!loc || q.locSource === 'exchange') return q;
             moved = true;
-            return { ...q, lat: data.lat, lon: data.lon, locSource: data.locSource };
+            return { ...q, lat: loc.lat, lon: loc.lon, locSource: data.locSource };
           });
           if (moved) this.qsos = qsos;
         }
